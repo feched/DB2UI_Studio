@@ -8,122 +8,279 @@
 </head>
 <body>
 
+<svg class="icon-sprite" aria-hidden="true" focusable="false">
+  <symbol id="i-logo" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 3v18M3 9h18"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5L20 7"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l2 2M15 8l2 2"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24"><path d="m9 8-5 4 5 4M15 8l5 4-5 4"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 21h16"/></symbol>
+  <symbol id="i-db" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7 4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 6 6"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 7 5 5-5 5"/><path d="M20 12H10a6 6 0 0 0-6 6"/></symbol>
+  <symbol id="i-pointer" viewBox="0 0 24 24"><path d="m5 3 14 8-6 2-2 6z"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M8 12V6a1.5 1.5 0 0 1 3 0v5M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v7M17 10.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-2.5a6 6 0 0 1-4.8-2.4L4 15.2a1.6 1.6 0 0 1 2.4-2.1L8 15"/></symbol>
+  <symbol id="i-align-left" viewBox="0 0 24 24"><path d="M4 4v16M8 8h11M8 12h7M8 16h9"/></symbol>
+  <symbol id="i-align-center-h" viewBox="0 0 24 24"><path d="M12 4v16M5 8h14M7 12h10M6 16h12"/></symbol>
+  <symbol id="i-align-right" viewBox="0 0 24 24"><path d="M20 4v16M5 8h11M9 12h7M7 16h9"/></symbol>
+  <symbol id="i-align-top" viewBox="0 0 24 24"><path d="M4 4h16M8 8v11M12 8v7M16 8v9"/></symbol>
+  <symbol id="i-align-middle" viewBox="0 0 24 24"><path d="M4 12h16M8 5v14M12 7v10M16 6v12"/></symbol>
+  <symbol id="i-align-bottom" viewBox="0 0 24 24"><path d="M4 20h16M8 5v11M12 9v7M16 7v9"/></symbol>
+  <symbol id="i-distribute-h" viewBox="0 0 24 24"><path d="M4 4v16M20 4v16M8 8h8M8 12h8M8 16h8"/></symbol>
+  <symbol id="i-distribute-v" viewBox="0 0 24 24"><path d="M4 4h16M4 20h16M8 8v8M12 8v8M16 8v8"/></symbol>
+  <symbol id="i-magnet" viewBox="0 0 24 24"><path d="M6 4v7a6 6 0 0 0 12 0V4h-4v7a2 2 0 0 1-4 0V4z"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.7"/><path d="M20 5v6h-6"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-form" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><path d="M5 6h14M12 6v13M9 19h6"/></symbol>
+  <symbol id="i-button" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="3"/><path d="M8 12h8"/></symbol>
+  <symbol id="i-input" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 9v6"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m8 10 4 4 4-4"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5L5 20"/></symbol>
+  <symbol id="i-table" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10M15 10v10M3 15h18"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 9v11"/></symbol>
+  <symbol id="i-sql" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m9 10-3 2 3 2M15 10l3 2-3 2"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="m4 11 8-7 8 7"/><path d="M6 10v10h12V10"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 1 2-2h13"/></symbol>
+  <symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4 1.5-4-2.5-6-3m12 6v-3.5a3 3 0 0 0-.9-2.4c3-.3 6.2-1.5 6.2-6.7A5.2 5.2 0 0 0 19 5.8 4.9 4.9 0 0 0 18.9 2S17.7 1.6 15 3.4a13.4 13.4 0 0 0-7 0C5.3 1.6 4.1 2 4.1 2a4.9 4.9 0 0 0-.1 3.8A5.2 5.2 0 0 0 2.7 9.4c0 5.2 3.2 6.4 6.2 6.7a3 3 0 0 0-.9 2.3V22"/></symbol>
+</svg>
+
 <div id="toast" class="toast" hidden></div>
 
-<!-- ===================== ЭКРАН ПОДКЛЮЧЕНИЯ ===================== -->
-<section id="connect-screen" class="connect-screen">
-  <div class="connect-card">
-    <div class="brand brand-lg">DB2UI <span>Studio</span></div>
+<!-- ===================== ГЛАВНОЕ МЕНЮ ===================== -->
+<section id="connect-screen" class="home-screen">
+  <header class="app-topbar home-topbar">
+    <div class="brand-block">
+      <svg class="brand-logo"><use href="#i-logo"></use></svg>
+      <div class="brand">DB2UI <span>Studio</span></div>
+    </div>
+    <span class="topbar-sep"></span>
+    <div class="topbar-title">Главное меню</div>
+    <div class="topbar-spacer"></div>
+    <button type="button" class="icon-btn top-icon" data-theme-toggle title="Сменить тему" aria-label="Сменить тему">
+      <svg class="ic"><use href="#i-sun"></use></svg>
+    </button>
+    <span class="topbar-sep"></span>
+    <button type="button" class="icon-btn top-icon" id="home-more-btn" title="Ещё" aria-label="Ещё">
+      <svg class="ic"><use href="#i-dots"></use></svg>
+    </button>
+    <button type="button" class="icon-btn top-icon" id="home-close-btn" title="Закрыть" aria-label="Закрыть">
+      <svg class="ic"><use href="#i-x"></use></svg>
+    </button>
+  </header>
 
-    <div id="connect-intro" class="connect-intro">
-      <h1>Ваши проекты</h1>
-      <p class="muted">
-        Выберите сохранённый проект, чтобы продолжить работу, или создайте
-        новый интерфейс для своей базы PostgreSQL.
-      </p>
-
-      <div id="connect-status" class="connect-status" hidden></div>
-
-      <div id="connect-library" class="connect-library">
-        <div class="empty-small">Загрузка…</div>
+  <div class="home-body">
+    <div id="connect-intro" class="home-layout">
+      <div class="home-brand-col">
+        <div class="home-brand">
+          <svg class="brand-logo brand-logo-lg"><use href="#i-logo"></use></svg>
+          <h1>DB2UI <span>Studio</span></h1>
+        </div>
+        <p class="home-lead">Создавайте десктопные интерфейсы<br>для PostgreSQL без кода.</p>
+        <button type="button" id="connect-new-btn" class="btn btn-primary btn-block btn-lg">
+          <svg class="ic"><use href="#i-plus"></use></svg> Новый проект
+        </button>
+        <p class="home-hint">Подключите базу и начните<br>собирать свой интерфейс.</p>
+        <div class="home-links">
+          <a class="home-link" href="https://github.com/feched/DB2UI_Studio/blob/main/docs/GUIDE.md" target="_blank" rel="noopener">
+            <svg class="ic"><use href="#i-book"></use></svg> Руководство пользователя
+          </a>
+          <a class="home-link" href="https://github.com/feched/DB2UI_Studio" target="_blank" rel="noopener">
+            <svg class="ic"><use href="#i-github"></use></svg> Проект на GitHub
+          </a>
+        </div>
+        <div class="home-blurb">Формы, таблицы, кнопки —<br>от подключения к базе<br>до готового приложения .exe.</div>
       </div>
 
-      <button type="button" id="connect-new-btn" class="btn btn-primary btn-block">
-        ＋ Новый проект
-      </button>
-      <p class="hint">
-        Проект с сохранённым паролем открывается сразу. Если пароль ещё не
-        сохранён, введите его один раз — дальше приложение запомнит его
-        в зашифрованном виде.
-      </p>
+      <div class="home-divider"></div>
+
+      <div class="home-projects">
+        <div class="home-projects-head">
+          <h2>Ваши проекты <span id="home-project-count" class="count-badge">0</span></h2>
+          <p>Выберите сохранённый проект, чтобы продолжить работу.</p>
+        </div>
+
+        <label class="search-box home-search">
+          <svg class="ic"><use href="#i-search"></use></svg>
+          <input id="home-search" type="search" placeholder="Найти проект по названию или базе данных..." autocomplete="off">
+        </label>
+
+        <div id="connect-status" class="connect-status" hidden></div>
+        <div id="connect-library" class="project-list">
+          <div class="empty-small">Загрузка…</div>
+        </div>
+        <p class="home-note">Проекты хранятся на этом компьютере.</p>
+
+        <div class="onboarding-card">
+          <h3>От базы данных — к приложению</h3>
+          <div class="onboarding-steps">
+            <div class="onboarding-step">
+              <span class="step-number">01</span>
+              <b>Подключите базу</b>
+              <p>Укажите параметры PostgreSQL.</p>
+            </div>
+            <div class="onboarding-step">
+              <span class="step-number">02</span>
+              <b>Соберите интерфейс</b>
+              <p>Добавьте формы и элементы.</p>
+            </div>
+            <div class="onboarding-step">
+              <span class="step-number">03</span>
+              <b>Экспортируйте .exe</b>
+              <p>Запускайте готовое приложение.</p>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
-    <form id="connect-form" autocomplete="off" hidden>
-      <div class="connect-form-head">
-        <button type="button" id="connect-back-btn" class="link-btn">
-          ← Ко всем проектам
-        </button>
-        <span id="connect-project-label" class="connect-project-label" hidden></span>
+    <div id="connect-form-wrap" class="connect-form-wrap" hidden>
+      <div class="connect-form-card">
+        <form id="connect-form" autocomplete="off" hidden>
+          <div class="connect-form-head">
+            <button type="button" id="connect-back-btn" class="link-btn">
+              <svg class="ic"><use href="#i-undo"></use></svg> Ко всем проектам
+            </button>
+            <span id="connect-project-label" class="connect-project-label" hidden></span>
+          </div>
+
+          <h2 id="connect-form-title">Новый проект</h2>
+          <p class="muted connect-form-lead">Подключитесь к PostgreSQL — проект создастся автоматически.</p>
+
+          <label class="field field-project-name" id="connect-project-name-field" hidden>
+            <span>Название проекта</span>
+            <input name="project_name" maxlength="120" placeholder="По умолчанию — имя базы данных">
+          </label>
+
+          <div class="connect-grid">
+            <label class="field">
+              <span>Сервер</span>
+              <input name="host" value="{{ defaults.host }}" placeholder="localhost" required>
+            </label>
+            <label class="field">
+              <span>Порт</span>
+              <input name="port" type="number" min="1" max="65535" value="{{ defaults.port }}">
+            </label>
+            <label class="field">
+              <span>База данных</span>
+              <input name="dbname" value="{{ defaults.dbname }}" placeholder="postgres" required>
+            </label>
+            <label class="field">
+              <span>Пользователь</span>
+              <input name="user" value="{{ defaults.user }}" placeholder="postgres" required>
+            </label>
+            <label class="field full">
+              <span>Пароль</span>
+              <input name="password" type="password" value="{{ defaults.password }}" placeholder="пароль">
+            </label>
+          </div>
+
+          <div id="connect-error" class="error-box" hidden></div>
+
+          <button class="btn btn-primary btn-block btn-lg" type="submit" id="connect-btn">
+            Подключиться
+          </button>
+          <p class="hint" id="connect-hint" hidden>
+            Пароль используется только для подключения в этой сессии и не записывается
+            в файлы проекта. Настройки по умолчанию можно изменить в файле <code>.env</code>.
+          </p>
+        </form>
       </div>
-
-      <label class="field field-project-name" id="connect-project-name-field" hidden>
-        <span>Название проекта</span>
-        <input name="project_name" maxlength="120" placeholder="По умолчанию — имя базы данных">
-      </label>
-
-      <div class="connect-grid">
-        <label class="field">
-          <span>Сервер</span>
-          <input name="host" value="{{ defaults.host }}" placeholder="localhost" required>
-        </label>
-        <label class="field">
-          <span>База данных</span>
-          <input name="dbname" value="{{ defaults.dbname }}" placeholder="postgres" required>
-        </label>
-        <label class="field">
-          <span>Пользователь</span>
-          <input name="user" value="{{ defaults.user }}" placeholder="postgres" required>
-        </label>
-        <label class="field">
-          <span>Пароль</span>
-          <input name="password" type="password" value="{{ defaults.password }}" placeholder="пароль">
-        </label>
-      </div>
-
-      <details class="advanced">
-        <summary>Дополнительно</summary>
-        <label class="field field-port">
-          <span>Порт</span>
-          <input name="port" type="number" min="1" max="65535" value="{{ defaults.port }}">
-        </label>
-      </details>
-
-      <div id="connect-error" class="error-box" hidden></div>
-
-      <button class="btn btn-primary btn-block" type="submit" id="connect-btn">
-        Подключиться
-      </button>
-    </form>
-
-    <p class="hint" id="connect-hint" hidden>
-      Пароль используется только для подключения в этой сессии и не записывается
-      в файлы проекта. Настройки по умолчанию можно изменить в файле <code>.env</code>.
-    </p>
+    </div>
   </div>
-  <div class="connect-footer">DB2UI Studio · no-code конструктор для PostgreSQL</div>
+
+  <footer class="statusbar home-statusbar">
+    <span class="statusbar-left">DB2UI Studio</span>
+    <span class="statusbar-right">Версия <span data-app-version>1.3.0</span></span>
+  </footer>
 </section>
 
 <!-- ===================== РЕДАКТОР ===================== -->
 <section id="builder" class="app" hidden>
-  <header class="topbar">
-    <div class="brand">DB2UI <span>Studio</span></div>
-    <div class="db-chip" title="Текущая база данных">
-      <span class="status-dot"></span>
-      <span id="db-label">—</span>
+  <header class="app-topbar builder-topbar">
+    <div class="brand-block">
+      <svg class="brand-logo"><use href="#i-logo"></use></svg>
+      <div class="brand">DB2UI <span>Studio</span></div>
     </div>
+    <span class="topbar-sep"></span>
+    <button type="button" id="project-switcher-btn" class="project-chip" title="Текущий проект">
+      <svg class="ic"><use href="#i-folder"></use></svg>
+      <span id="project-title">Проект</span>
+      <svg class="ic chip-chevron"><use href="#i-chevron-down"></use></svg>
+    </button>
+    <span id="save-status" class="save-status">
+      <svg class="ic"><use href="#i-check"></use></svg>
+      <span>Все изменения сохранены</span>
+    </span>
     <div class="topbar-spacer"></div>
-    <div class="history-tools" title="Откат и повтор изменений">
-      <button id="undo-btn" class="icon-btn" title="Отменить (Ctrl+Z)" disabled>↶</button>
-      <button id="redo-btn" class="icon-btn" title="Повторить (Ctrl+Y)" disabled>↷</button>
+    <button type="button" id="command-palette-btn" class="top-search">
+      <svg class="ic"><use href="#i-search"></use></svg>
+      <span>Поиск команд…</span>
+      <kbd>Ctrl K</kbd>
+    </button>
+    <div class="topbar-spacer"></div>
+    <button type="button" class="icon-btn top-icon" data-theme-toggle title="Сменить тему" aria-label="Сменить тему">
+      <svg class="ic"><use href="#i-sun"></use></svg>
+    </button>
+    <span class="topbar-sep"></span>
+    <button type="button" class="icon-btn top-icon" id="builder-more-btn" title="Ещё" aria-label="Ещё">
+      <svg class="ic"><use href="#i-dots"></use></svg>
+    </button>
+    <button type="button" class="icon-btn top-icon" id="builder-close-btn" title="Отключиться" aria-label="Отключиться">
+      <svg class="ic"><use href="#i-x"></use></svg>
+    </button>
+
+    <div id="project-menu" class="popover" hidden>
+      <button type="button" data-project-menu="settings"><svg class="ic"><use href="#i-settings"></use></svg> Настройки проекта</button>
+      <button type="button" data-project-menu="file"><svg class="ic"><use href="#i-folder"></use></svg> Файл проекта…</button>
+      <button type="button" data-project-menu="preview"><svg class="ic"><use href="#i-play"></use></svg> Предпросмотр</button>
+      <button type="button" data-project-menu="export"><svg class="ic"><use href="#i-download"></use></svg> Экспорт .exe</button>
+      <button type="button" data-project-menu="disconnect"><svg class="ic"><use href="#i-x"></use></svg> Отключиться</button>
     </div>
-    <span id="save-status" class="save-status">Сохранено</span>
-    <button id="project-btn" class="btn btn-ghost btn-sm" title="Проект: сохранить, скачать, загрузить">
-      ☰ Проект
-    </button>
-    <button id="refresh-schema-btn" class="btn btn-ghost btn-sm" title="Заново прочитать таблицы из базы">
-      ↻ Таблицы
-    </button>
-    <button id="app-download-btn" class="btn btn-primary btn-sm" title="Скачать готовое приложение одним .exe-файлом — без Python и установки">
-      ⇩ Скачать
-    </button>
-    <button id="preview-btn" class="btn btn-primary btn-sm">▶ Предпросмотр</button>
-    <button id="disconnect-btn" class="btn btn-ghost btn-sm">Отключиться</button>
   </header>
 
   <nav class="main-tabs" id="main-tabs">
-    <button type="button" class="main-tab active" data-tab="builder">Конструктор</button>
-    <button type="button" class="main-tab" data-tab="auth">Авторизация</button>
-    <button type="button" class="main-tab" data-tab="routines">Функции и триггеры</button>
+    <div class="main-tabs-left">
+      <button type="button" class="main-tab active" data-tab="builder">
+        <svg class="ic"><use href="#i-form"></use></svg> Конструктор
+      </button>
+      <button type="button" class="main-tab" data-tab="auth">
+        <svg class="ic"><use href="#i-key"></use></svg> Авторизация
+      </button>
+      <button type="button" class="main-tab" data-tab="routines">
+        <svg class="ic"><use href="#i-code"></use></svg> Функции и триггеры
+      </button>
+    </div>
+    <div class="main-tabs-right">
+      <button id="project-btn" class="btn btn-ghost btn-sm" title="Проект: сохранить, скачать, загрузить">
+        <svg class="ic"><use href="#i-folder"></use></svg> Проект
+      </button>
+      <button id="preview-btn" class="btn btn-ghost btn-sm">
+        <svg class="ic"><use href="#i-play"></use></svg> Предпросмотр
+      </button>
+      <button id="app-download-btn" class="btn btn-primary btn-sm" title="Скачать готовое приложение одним .exe-файлом — без Python и установки">
+        <svg class="ic"><use href="#i-download"></use></svg> Экспорт .exe
+      </button>
+      <span class="connection-chip" id="db-chip" title="Соединение с PostgreSQL">
+        <svg class="ic"><use href="#i-db"></use></svg>
+        <span class="status-dot"></span>
+        <span id="db-label">Подключено</span>
+      </span>
+    </div>
   </nav>
 
   <!-- ---------- Экран конструктора ---------- -->
@@ -133,42 +290,44 @@
     <div class="workspace">
       <!-- Левая панель -->
       <aside class="panel palette">
-        <div class="panel-head">
-          <h2>Элементы</h2>
+        <div class="side-tabs">
+          <button type="button" class="side-tab active">Элементы</button>
+          <span class="side-count">9</span>
         </div>
 
-        <div class="palette-items">
-          <div class="palette-item" draggable="true" data-drag="element" data-type="text">
-            <span class="pi-icon">T</span>
-            <span class="pi-text"><b>Текст</b><small>Заголовок или подпись</small></span>
+        <label class="side-search">
+          <svg class="ic"><use href="#i-search"></use></svg>
+          <input id="element-search" type="search" placeholder="Найти элемент" autocomplete="off">
+          <kbd>/</kbd>
+        </label>
+
+        <div class="palette-items palette-grid">
+          <div class="palette-tile" draggable="true" data-drag="element" data-type="form">
+            <svg class="ic"><use href="#i-form"></use></svg><span>Форма</span>
           </div>
-          <div class="palette-item" draggable="true" data-drag="element" data-type="button">
-            <span class="pi-icon">▭</span>
-            <span class="pi-text"><b>Кнопка</b><small>Действия и переходы</small></span>
+          <div class="palette-tile" draggable="true" data-drag="element" data-type="text">
+            <svg class="ic"><use href="#i-text"></use></svg><span>Текст</span>
           </div>
-          <div class="palette-item" draggable="true" data-drag="element" data-type="input">
-            <span class="pi-icon">⌨</span>
-            <span class="pi-text"><b>Поле ввода</b><small>Привязка к колонке</small></span>
+          <div class="palette-tile" draggable="true" data-drag="element" data-type="button">
+            <svg class="ic"><use href="#i-button"></use></svg><span>Кнопка</span>
           </div>
-          <div class="palette-item" draggable="true" data-drag="element" data-type="select">
-            <span class="pi-icon">▾</span>
-            <span class="pi-text"><b>Выпадающий список</b><small>Выбор из связанной таблицы</small></span>
+          <div class="palette-tile" draggable="true" data-drag="element" data-type="input">
+            <svg class="ic"><use href="#i-input"></use></svg><span>Поле ввода</span>
           </div>
-          <div class="palette-item" draggable="true" data-drag="element" data-type="image">
-            <span class="pi-icon">🖼</span>
-            <span class="pi-text"><b>Изображение</b><small>Картинка или логотип</small></span>
+          <div class="palette-tile" draggable="true" data-drag="element" data-type="select">
+            <svg class="ic"><use href="#i-list"></use></svg><span>Список</span>
           </div>
-          <div class="palette-item" draggable="true" data-drag="element" data-type="table">
-            <span class="pi-icon">▦</span>
-            <span class="pi-text"><b>Таблица</b><small>Данные и CRUD</small></span>
+          <div class="palette-tile" draggable="true" data-drag="element" data-type="image">
+            <svg class="ic"><use href="#i-image"></use></svg><span>Изображение</span>
           </div>
-          <div class="palette-item" draggable="true" data-drag="element" data-type="panel">
-            <span class="pi-icon">▥</span>
-            <span class="pi-text"><b>Панель</b><small>Свободный контейнер: размер и вложенность</small></span>
+          <div class="palette-tile" draggable="true" data-drag="element" data-type="table">
+            <svg class="ic"><use href="#i-table"></use></svg><span>Таблица</span>
           </div>
-          <div class="palette-item" draggable="true" data-drag="element" data-type="sql">
-            <span class="pi-icon">⌘</span>
-            <span class="pi-text"><b>SQL-запрос</b><small>SELECT с результатом</small></span>
+          <div class="palette-tile" draggable="true" data-drag="element" data-type="panel">
+            <svg class="ic"><use href="#i-panel"></use></svg><span>Панель</span>
+          </div>
+          <div class="palette-tile palette-wide" draggable="true" data-drag="element" data-type="sql">
+            <svg class="ic"><use href="#i-sql"></use></svg><span>SQL-запрос</span><em>SELECT</em>
           </div>
         </div>
 
@@ -176,16 +335,28 @@
              aria-orientation="horizontal" tabindex="0"
              title="Потяните, чтобы изменить высоту списка элементов. Двойной клик — сбросить размеры панелей."></div>
 
+        <div class="panel-head forms-head">
+          <h2>Формы</h2>
+          <button id="add-form-btn" class="icon-btn" title="Добавить форму">
+            <svg class="ic"><use href="#i-plus"></use></svg>
+          </button>
+        </div>
+        <div id="forms-tree" class="forms-tree"></div>
+
+        <div class="resizer resizer-h" data-resizer="tree" role="separator"
+             aria-orientation="horizontal" tabindex="0"
+             title="Потяните, чтобы изменить высоту списка форм. Двойной клик — сбросить размеры панелей."></div>
+
         <div class="panel-head tables-head">
           <h2>Таблицы БД</h2>
-          <button id="refresh-tables-btn" class="icon-btn" title="Обновить список таблиц">↻</button>
+          <button id="refresh-tables-btn" class="icon-btn" title="Обновить список таблиц">
+            <svg class="ic"><use href="#i-refresh"></use></svg>
+          </button>
         </div>
         <div id="table-list" class="table-list"></div>
 
         <div class="palette-hint">
-          Перетащите элемент внутрь экрана «Форма» или в панель, либо нажмите
-          на элемент, чтобы добавить его в текущую форму. Панель свободно
-          меняет размер и может содержать другие элементы и панели.
+          Перетащите таблицу на форму или нажмите на элемент, чтобы добавить его.
         </div>
       </aside>
 
@@ -196,42 +367,72 @@
       <!-- Холст -->
       <main class="canvas-wrap">
         <div class="canvas-toolbar">
-          <div class="crumbs">
-            <span id="form-crumb">Главная</span>
-            <span class="crumb-sep">/</span>
-            <span class="muted" id="form-size-label">холст формы</span>
-          </div>
-          <div class="canvas-tools">
+          <div class="canvas-tools-left">
+            <button id="undo-btn" class="icon-btn" title="Отменить (Ctrl+Z)" disabled>
+              <svg class="ic"><use href="#i-undo"></use></svg>
+            </button>
+            <button id="redo-btn" class="icon-btn" title="Повторить (Ctrl+Y)" disabled>
+              <svg class="ic"><use href="#i-redo"></use></svg>
+            </button>
+            <span class="tool-sep"></span>
+            <button type="button" id="pointer-tool" class="icon-btn tool-active" title="Выделение">
+              <svg class="ic fill"><use href="#i-pointer"></use></svg>
+            </button>
+            <button type="button" id="hand-tool" class="icon-btn" title="Перемещение по холсту (Пробел)">
+              <svg class="ic"><use href="#i-hand"></use></svg>
+            </button>
+            <span class="tool-sep"></span>
             <div class="align-toolbar" id="align-toolbar" title="Выравнивание: один элемент выравнивается по краям формы, группа — друг относительно друга">
-              <button type="button" class="align-btn" data-align="left" title="По левому краю: один элемент — к левому краю формы, группа — по левому из выделенных">⇤</button>
-              <button type="button" class="align-btn" data-align="center-h" title="По центру по горизонтали: один элемент — по центру формы, группа — по общему центру">⇔</button>
-              <button type="button" class="align-btn" data-align="right" title="По правому краю: один элемент — к правому краю формы, группа — по правому из выделенных">⇥</button>
+              <button type="button" class="align-btn" data-align="left" title="По левому краю"><svg class="ic"><use href="#i-align-left"></use></svg></button>
+              <button type="button" class="align-btn" data-align="center-h" title="По центру по горизонтали"><svg class="ic"><use href="#i-align-center-h"></use></svg></button>
+              <button type="button" class="align-btn" data-align="right" title="По правому краю"><svg class="ic"><use href="#i-align-right"></use></svg></button>
               <span class="align-sep"></span>
-              <button type="button" class="align-btn" data-align="top" title="По верхнему краю: один элемент — к верху формы, группа — по верхнему из выделенных">⇧</button>
-              <button type="button" class="align-btn" data-align="middle-v" title="По центру по вертикали: один элемент — по центру формы, группа — по общему центру">⇕</button>
-              <button type="button" class="align-btn" data-align="bottom" title="По нижнему краю: один элемент — к низу формы, группа — по нижнему из выделенных">⇩</button>
+              <button type="button" class="align-btn" data-align="top" title="По верхнему краю"><svg class="ic"><use href="#i-align-top"></use></svg></button>
+              <button type="button" class="align-btn" data-align="middle-v" title="По центру по вертикали"><svg class="ic"><use href="#i-align-middle"></use></svg></button>
+              <button type="button" class="align-btn" data-align="bottom" title="По нижнему краю"><svg class="ic"><use href="#i-align-bottom"></use></svg></button>
               <span class="align-sep"></span>
-              <button type="button" class="align-btn" data-align="distribute-h" title="Равномерно распределить по горизонтали (нужно 3+ элемента)">⇹</button>
-              <button type="button" class="align-btn" data-align="distribute-v" title="Равномерно распределить по вертикали (нужно 3+ элемента)">⇳</button>
+              <button type="button" class="align-btn" data-align="distribute-h" title="Равномерно распределить по горизонтали"><svg class="ic"><use href="#i-distribute-h"></use></svg></button>
+              <button type="button" class="align-btn" data-align="distribute-v" title="Равномерно распределить по вертикали"><svg class="ic"><use href="#i-distribute-v"></use></svg></button>
               <button type="button" class="align-btn" data-align="grid" title="Привязать координаты к шагу сетки">#</button>
             </div>
             <div class="gap-tools" title="Одинаковое расстояние между выделенными элементами: введите число и нажмите кнопку">
               <span class="gap-label">Отступ</span>
               <input id="gap-input" class="gap-input" type="number" min="0" max="400" step="1" value="16">
               <span class="gap-unit">px</span>
-              <button type="button" class="align-btn" id="gap-h-btn" title="Расставить 2+ элемента с равным промежутком по горизонтали">⇹|</button>
-              <button type="button" class="align-btn" id="gap-v-btn" title="Расставить 2+ элемента с равным промежутком по вертикали">⇳|</button>
+              <button type="button" class="align-btn" id="gap-h-btn" title="Расставить по горизонтали">⇹|</button>
+              <button type="button" class="align-btn" id="gap-v-btn" title="Расставить по вертикали">⇳|</button>
             </div>
-            <label class="snap-toggle" title="Магнит: элементы притягиваются к сетке и краям друг друга. Стрелки слева выравнивают элементы, а не двигают их по одному.">
+          </div>
+          <div class="canvas-tools-right">
+            <label class="snap-toggle" title="Привязка элементов к сетке и краям друг друга">
               <input type="checkbox" id="snap-toggle" checked>
-              <span>Магнит</span>
+              <span class="switch"></span>
+              <span>Привязка</span>
             </label>
+            <span class="tool-sep"></span>
+            <span id="form-size-label" class="canvas-size">960 × 540</span>
+            <span class="tool-sep"></span>
+            <select id="zoom-select" class="zoom-select" title="Масштаб холста">
+              <option value="0.5">50%</option>
+              <option value="0.75">75%</option>
+              <option value="1" selected>100%</option>
+              <option value="1.25">125%</option>
+              <option value="1.5">150%</option>
+            </select>
+            <button type="button" id="grid-toggle-btn" class="icon-btn tool-active" title="Показать / скрыть сетку">
+              <svg class="ic"><use href="#i-grid"></use></svg>
+            </button>
           </div>
         </div>
 
-        <div class="canvas-scroll">
+        <div class="canvas-scroll" id="canvas-scroll">
+          <div class="canvas-caption">
+            <span id="form-crumb">Главная</span>
+            <span class="muted" id="canvas-size-caption">960 × 540</span>
+          </div>
           <div id="canvas" class="canvas"></div>
         </div>
+        <div class="canvas-help">Пробел — перемещение <span>|</span> Ctrl + колесо — масштаб</div>
       </main>
 
       <div class="resizer resizer-v" data-resizer="right" role="separator"
@@ -240,24 +441,13 @@
 
       <!-- Правая панель -->
       <aside class="panel inspector">
-        <section class="tree-section">
-          <div class="panel-head">
-            <h2>Формы</h2>
-            <button id="add-form-btn" class="icon-btn" title="Добавить форму">+</button>
-          </div>
-          <div id="forms-tree" class="forms-tree"></div>
-        </section>
-
-        <div class="resizer resizer-h" data-resizer="tree" role="separator"
-             aria-orientation="horizontal" tabindex="0"
-             title="Потяните, чтобы изменить высоту списка форм и свойств. Двойной клик — сбросить размеры панелей."></div>
-
-        <section class="props-section">
-          <div class="panel-head">
-            <h2>Свойства</h2>
-          </div>
-          <div id="properties" class="properties"></div>
-        </section>
+        <div class="panel-head inspector-head">
+          <h2>Свойства</h2>
+          <button type="button" class="icon-btn" title="Действия со свойствами">
+            <svg class="ic"><use href="#i-dots"></use></svg>
+          </button>
+        </div>
+        <div id="properties" class="properties"></div>
       </aside>
     </div>
 
@@ -467,18 +657,306 @@
       </main>
     </div>
   </div>
+
+  <!-- ---------- Экран настроек ---------- -->
+  <div id="settings-screen" class="settings-screen" hidden>
+    <div class="settings-layout">
+      <aside class="settings-nav">
+        <button type="button" id="settings-back-btn" class="back-link">
+          <svg class="ic"><use href="#i-undo"></use></svg> Вернуться к редактору
+        </button>
+        <div class="settings-nav-rule"></div>
+        <h2 class="settings-nav-title">Настройки</h2>
+        <label class="side-search settings-search">
+          <svg class="ic"><use href="#i-search"></use></svg>
+          <input id="settings-search" type="search" placeholder="Найти настройку..." autocomplete="off">
+        </label>
+        <nav class="settings-nav-groups" id="settings-nav">
+          <span class="nav-group-label">ПРОЕКТ</span>
+          <button type="button" class="settings-nav-item active" data-settings-target="settings-general">
+            <svg class="ic"><use href="#i-settings"></use></svg> Основные
+          </button>
+          <button type="button" class="settings-nav-item" data-settings-target="settings-connection">
+            <svg class="ic"><use href="#i-db"></use></svg> Подключение
+          </button>
+          <button type="button" class="settings-nav-item" data-settings-target="settings-export">
+            <svg class="ic"><use href="#i-download"></use></svg> Экспорт приложения
+          </button>
+          <span class="nav-group-label">ПРИЛОЖЕНИЕ</span>
+          <button type="button" class="settings-nav-item" data-settings-target="settings-appearance">
+            <svg class="ic"><use href="#i-sun"></use></svg> Оформление
+          </button>
+          <button type="button" class="settings-nav-item" data-settings-target="settings-editor">
+            <svg class="ic"><use href="#i-grid"></use></svg> Редактор
+          </button>
+          <button type="button" class="settings-nav-item" data-settings-target="settings-shortcuts">
+            <svg class="ic"><use href="#i-key"></use></svg> Сочетания клавиш
+          </button>
+        </nav>
+        <div class="settings-nav-bottom">
+          <a class="home-link settings-doc-link" href="https://github.com/feched/DB2UI_Studio/blob/main/docs/GUIDE.md" target="_blank" rel="noopener">
+            <svg class="ic"><use href="#i-book"></use></svg> Документация
+            <svg class="ic doc-external"><use href="#i-external"></use></svg>
+          </a>
+          <div class="version-block">
+            <b>DB2UI Studio</b>
+            <span>Версия <span data-app-version>1.3.0</span></span>
+          </div>
+        </div>
+      </aside>
+
+      <div class="settings-main">
+        <div class="settings-scroll" id="settings-scroll">
+          <header class="settings-head">
+            <div>
+              <h1>Настройки проекта</h1>
+              <p>Настройте подключение и рабочую среду под себя.</p>
+            </div>
+            <button type="button" class="btn btn-ghost settings-project-chip" id="settings-project-chip">
+              <svg class="ic"><use href="#i-folder"></use></svg>
+              <span id="settings-project-name-label">Проект</span>
+              <svg class="ic chip-chevron"><use href="#i-chevron-down"></use></svg>
+            </button>
+          </header>
+
+          <section class="settings-section" id="settings-general" data-settings-section>
+            <div class="settings-section-side">
+              <h2>Основные</h2>
+              <p>Название проекта и файл, в котором он хранится.</p>
+            </div>
+            <div class="settings-section-body">
+              <label class="field">
+                <span>Название проекта</span>
+                <input id="settings-project-name" maxlength="120" placeholder="Название проекта">
+              </label>
+              <div class="settings-inline-actions">
+                <button type="button" class="btn btn-ghost btn-sm" id="settings-project-download">
+                  <svg class="ic"><use href="#i-download"></use></svg> Скачать файл
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm" id="settings-project-import">
+                  <svg class="ic"><use href="#i-upload"></use></svg> Загрузить файл
+                </button>
+                <button type="button" class="btn btn-ghost btn-sm" id="settings-project-save-as">
+                  Сохранить как…
+                </button>
+              </div>
+              <p class="settings-note">Проект автоматически сохраняется на этом компьютере.</p>
+            </div>
+          </section>
+
+          <section class="settings-section" id="settings-connection" data-settings-section>
+            <div class="settings-section-side">
+              <h2>Подключение к базе</h2>
+              <p>Параметры PostgreSQL для текущего проекта.</p>
+              <span class="settings-status-chip" id="settings-connection-chip">
+                <svg class="ic"><use href="#i-check"></use></svg>
+                <span>Соединение активно</span>
+              </span>
+              <span class="settings-subtle" id="settings-connection-sub">PostgreSQL · public</span>
+            </div>
+            <div class="settings-section-body">
+              <div class="settings-grid">
+                <label class="field">
+                  <span>Сервер</span>
+                  <input id="settings-host" placeholder="localhost">
+                </label>
+                <label class="field settings-port">
+                  <span>Порт</span>
+                  <input id="settings-port" type="number" min="1" max="65535" placeholder="5432">
+                </label>
+                <label class="field">
+                  <span>База данных</span>
+                  <input id="settings-dbname" placeholder="postgres">
+                </label>
+                <label class="field">
+                  <span>Пользователь</span>
+                  <input id="settings-user" placeholder="postgres">
+                </label>
+              </div>
+              <div class="settings-password-row">
+                <label class="field">
+                  <span>Пароль</span>
+                  <div class="password-field">
+                    <input id="settings-password" type="password" placeholder="••••••••" autocomplete="new-password">
+                    <svg class="ic"><use href="#i-lock"></use></svg>
+                  </div>
+                </label>
+                <button type="button" class="btn btn-ghost" id="settings-check-btn">Проверить подключение</button>
+              </div>
+              <div id="settings-connection-result" class="settings-result" hidden></div>
+              <p class="settings-note settings-note-lock">
+                <svg class="ic"><use href="#i-lock"></use></svg>
+                Пароль зашифрован и хранится только на этом компьютере.
+              </p>
+            </div>
+          </section>
+
+          <section class="settings-section" id="settings-export" data-settings-section>
+            <div class="settings-section-side">
+              <h2>Экспорт приложения</h2>
+              <p>Соберите готовое приложение одним файлом.</p>
+            </div>
+            <div class="settings-section-body">
+              <p class="settings-text">
+                Кнопка ниже собирает <b>один .exe</b> со встроенным Python,
+                локальным сервером и вашим интерфейсом. На другом компьютере
+                нужны только Windows и доступ к PostgreSQL.
+              </p>
+              <button type="button" class="btn btn-primary" id="settings-export-btn">
+                <svg class="ic"><use href="#i-download"></use></svg> Скачать .exe
+              </button>
+              <p class="settings-note">Пароль базы данных не попадает в файл.</p>
+            </div>
+          </section>
+
+          <section class="settings-section" id="settings-appearance" data-settings-section>
+            <div class="settings-section-side">
+              <h2>Оформление</h2>
+              <p>Выберите цветовую схему интерфейса приложения.</p>
+            </div>
+            <div class="settings-section-body">
+              <div class="theme-cards" id="theme-cards">
+                <button type="button" class="theme-card" data-theme-choice="light">
+                  <span class="theme-preview theme-preview-light">
+                    <span class="tp-window"><span class="tp-bar"></span><span class="tp-line"></span><span class="tp-line short"></span></span>
+                  </span>
+                  <span class="theme-card-label">
+                    <svg class="ic"><use href="#i-sun"></use></svg>
+                    <span>Светлая</span>
+                    <span class="theme-radio"></span>
+                  </span>
+                </button>
+                <button type="button" class="theme-card" data-theme-choice="dark">
+                  <span class="theme-preview theme-preview-dark">
+                    <span class="tp-window"><span class="tp-bar"></span><span class="tp-line"></span><span class="tp-line short"></span></span>
+                  </span>
+                  <span class="theme-card-label">
+                    <svg class="ic"><use href="#i-moon"></use></svg>
+                    <span>Тёмная</span>
+                    <span class="theme-radio"></span>
+                  </span>
+                </button>
+                <button type="button" class="theme-card" data-theme-choice="system">
+                  <span class="theme-preview theme-preview-system">
+                    <span class="tp-window"><span class="tp-bar"></span><span class="tp-line"></span><span class="tp-line short"></span></span>
+                  </span>
+                  <span class="theme-card-label">
+                    <svg class="ic"><use href="#i-monitor"></use></svg>
+                    <span>Как в системе</span>
+                    <span class="theme-radio"></span>
+                  </span>
+                </button>
+              </div>
+              <p class="settings-note">Цветовая схема не влияет на оформление собранного приложения.</p>
+            </div>
+          </section>
+
+          <section class="settings-section" id="settings-editor" data-settings-section>
+            <div class="settings-section-side">
+              <h2>Редактор</h2>
+              <p>Сетка и привязка элементов на рабочем холсте.</p>
+            </div>
+            <div class="settings-section-body">
+              <label class="settings-row">
+                <span class="settings-row-text">
+                  <b>Показывать сетку</b>
+                  <small>Точечная сетка на фоне рабочей области.</small>
+                </span>
+                <input type="checkbox" id="settings-show-grid" class="switch-input">
+                <span class="switch"></span>
+              </label>
+              <label class="settings-row">
+                <span class="settings-row-text">
+                  <b>Привязка к сетке</b>
+                  <small>Выравнивать элементы по сетке при перемещении.</small>
+                </span>
+                <input type="checkbox" id="settings-snap" class="switch-input">
+                <span class="switch"></span>
+              </label>
+              <div class="settings-row">
+                <span class="settings-row-text">
+                  <b>Шаг сетки</b>
+                  <small>Расстояние между точками сетки в пикселях.</small>
+                </span>
+                <span class="settings-number">
+                  <input id="settings-grid-step" type="number" min="2" max="64" step="2">
+                  <em>px</em>
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <section class="settings-section" id="settings-shortcuts" data-settings-section>
+            <div class="settings-section-side">
+              <h2>Сочетания клавиш</h2>
+              <p>Быстрые команды редактора.</p>
+            </div>
+            <div class="settings-section-body">
+              <div class="shortcut-list">
+                <div class="shortcut-row"><span>Поиск команд</span><kbd>Ctrl K</kbd></div>
+                <div class="shortcut-row"><span>Отменить действие</span><kbd>Ctrl Z</kbd></div>
+                <div class="shortcut-row"><span>Повторить действие</span><kbd>Ctrl Y</kbd></div>
+                <div class="shortcut-row"><span>Копировать / вставить</span><kbd>Ctrl C / V</kbd></div>
+                <div class="shortcut-row"><span>Удалить элемент</span><kbd>Delete</kbd></div>
+                <div class="shortcut-row"><span>Переместить на 1 px</span><kbd>Стрелки</kbd></div>
+                <div class="shortcut-row"><span>Переместить на шаг сетки</span><kbd>Shift + стрелки</kbd></div>
+                <div class="shortcut-row"><span>Масштаб холста</span><kbd>Ctrl + колесо</kbd></div>
+                <div class="shortcut-row"><span>Перемещение по холсту</span><kbd>Пробел</kbd></div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <footer class="settings-footer">
+          <span id="settings-dirty" class="settings-dirty">
+            <svg class="ic"><use href="#i-check"></use></svg>
+            Нет несохранённых изменений
+          </span>
+          <div class="settings-footer-actions">
+            <button type="button" class="btn btn-ghost" id="settings-reset-btn">Сбросить</button>
+            <button type="button" class="btn btn-primary" id="settings-save-btn">Сохранить изменения</button>
+          </div>
+        </footer>
+      </div>
+    </div>
+  </div>
+
+  <footer class="statusbar builder-statusbar">
+    <div class="statusbar-left">
+      <span class="status-item">
+        <svg class="ic"><use href="#i-db"></use></svg>
+        <span id="status-db">PostgreSQL · —</span>
+      </span>
+      <span class="status-item" id="status-host">localhost:5432</span>
+      <span class="status-item status-ok">
+        <svg class="ic"><use href="#i-check"></use></svg>
+        <span id="status-connection">Соединение активно</span>
+      </span>
+    </div>
+    <div class="statusbar-right">
+      <span id="status-form">Форма</span>
+      <span id="status-grid">Сетка: 8 px</span>
+      <span id="status-location">UTF-8</span>
+      <span>v<span data-app-version>1.3.0</span></span>
+    </div>
+  </footer>
 </section>
 
 <!-- ===================== ПРЕДПРОСМОТР ===================== -->
 <section id="preview" class="preview-app" hidden>
   <header class="preview-topbar">
-    <div class="brand">DB2UI <span>Studio</span></div>
+    <div class="brand-block">
+      <svg class="brand-logo"><use href="#i-logo"></use></svg>
+      <div class="brand">DB2UI <span>Studio</span></div>
+    </div>
     <span id="preview-form-name" class="preview-form-name"></span>
     <div class="topbar-spacer"></div>
     <span id="preview-user" class="preview-user" hidden></span>
     <button id="preview-logout-btn" class="btn btn-ghost btn-sm" hidden>Выйти</button>
     <button id="preview-home-btn" class="btn btn-ghost btn-sm">⌂ На главную</button>
-    <button id="preview-download-btn" class="btn btn-primary btn-sm" title="Скачать готовое приложение одним .exe-файлом — без Python и установки">⇩ Скачать</button>
+    <button id="preview-download-btn" class="btn btn-primary btn-sm" title="Скачать готовое приложение одним .exe-файлом — без Python и установки">
+      <svg class="ic"><use href="#i-download"></use></svg> Экспорт .exe
+    </button>
     <button id="exit-preview-btn" class="btn btn-primary btn-sm">← В редактор</button>
   </header>
 
@@ -755,6 +1233,18 @@
     </footer>
   </form>
 </dialog>
+
+<!-- ===================== ПОИСК КОМАНД ===================== -->
+<div id="command-palette" class="command-palette" hidden>
+  <div class="command-dialog" role="dialog" aria-modal="true" aria-label="Поиск команд">
+    <div class="command-search">
+      <svg class="ic"><use href="#i-search"></use></svg>
+      <input id="command-input" type="text" placeholder="Поиск команд…" autocomplete="off" spellcheck="false">
+      <kbd>Esc</kbd>
+    </div>
+    <div id="command-list" class="command-list"></div>
+  </div>
+</div>
 
 <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </body>

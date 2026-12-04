@@ -200,7 +200,16 @@ const state = {
     lastPush: 0,
     lock: false,
   },
+  theme: 'system',
+  settingsOpen: false,
+  settingsDirty: false,
+  settingsSection: 'settings-general',
+  homeProjects: [],
+  commandIndex: 0,
 };
+
+const THEME_KEY = 'db2ui.theme.v1';
+let canvasZoom = 1;
 
 const rowCache = new Map();
 const sqlCache = new Map();
@@ -491,7 +500,9 @@ function toast(message, kind = 'info') {
 function setSaveStatus(text, kind = '') {
   const node = $('#save-status');
   if (!node) return;
-  node.textContent = text;
+  const label = node.querySelector('span');
+  if (label) label.textContent = text;
+  else node.textContent = text;
   node.className = 'save-status' + (kind ? ' ' + kind : '');
 }
 
@@ -507,6 +518,64 @@ function hideError(id) {
   if (!box) return;
   box.textContent = '';
   box.hidden = true;
+}
+
+/* ---------- Тема оформления ---------- */
+
+function systemPrefersDark() {
+  return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+}
+
+function effectiveTheme(choice = state.theme) {
+  if (choice === 'system') return systemPrefersDark() ? 'dark' : 'light';
+  return choice === 'dark' ? 'dark' : 'light';
+}
+
+function syncThemeControls() {
+  const dark = effectiveTheme() === 'dark';
+  $$('[data-theme-toggle]').forEach((button) => {
+    const use = button.querySelector('use');
+    if (use) use.setAttribute('href', dark ? '#i-moon' : '#i-sun');
+    button.title = dark ? 'Светлая тема' : 'Тёмная тема';
+  });
+  $$('[data-theme-choice]').forEach((card) => {
+    card.classList.toggle('selected', card.dataset.themeChoice === state.theme);
+  });
+}
+
+function applyTheme(choice, persist = true) {
+  state.theme = ['light', 'dark', 'system'].includes(choice) ? choice : 'system';
+  document.documentElement.dataset.theme = effectiveTheme();
+  if (persist) {
+    try {
+      localStorage.setItem(THEME_KEY, state.theme);
+    } catch (error) {
+      // localStorage может быть недоступен
+    }
+  }
+  syncThemeControls();
+}
+
+function toggleTheme() {
+  applyTheme(effectiveTheme() === 'dark' ? 'light' : 'dark');
+}
+
+function initTheme() {
+  let saved = 'system';
+  try {
+    saved = localStorage.getItem(THEME_KEY) || 'system';
+  } catch (error) {
+    saved = 'system';
+  }
+  applyTheme(saved, false);
+  if (window.matchMedia) {
+    const media = window.matchMedia('(prefers-color-scheme: dark)');
+    const handler = () => {
+      if (state.theme === 'system') applyTheme('system', false);
+    };
+    if (media.addEventListener) media.addEventListener('change', handler);
+    else if (media.addListener) media.addListener(handler);
+  }
 }
 
 function openDialog(id) {
@@ -1052,7 +1121,7 @@ async function saveProject() {
     await api('/api/project', { method: 'PUT', body: JSON.stringify(snapshot) });
     if (seq === state.saveSeq) {
       state.dirty = false;
-      setSaveStatus('Сохранено');
+      setSaveStatus('Все изменения сохранены');
     }
   } catch (error) {
     if (seq === state.saveSeq) setSaveStatus('Не сохранено', 'error');
@@ -1101,6 +1170,9 @@ function showConnectScreen() {
   state.history.base = null;
   state.history.lastPush = 0;
   state.dirty = false;
+  state.settingsOpen = false;
+  state.settingsDirty = false;
+  state.homeProjects = [];
   clearTimeout(state.saveTimer);
   rowCache.clear();
   sqlCache.clear();
@@ -1111,7 +1183,7 @@ function showConnectScreen() {
   $('#preview').hidden = true;
   resetConnectScreen();
   loadConnectProjects();
-  setSaveStatus('Сохранено');
+  setSaveStatus('Все изменения сохранены');
 }
 
 function resetConnectScreen() {
@@ -1121,9 +1193,11 @@ function resetConnectScreen() {
   const label = $('#connect-project-label');
   const status = $('#connect-status');
   const library = $('#connect-library');
+  const wrap = $('#connect-form-wrap');
   state.pendingProjectFile = null;
   state.newProjectOnConnect = false;
   if (form) form.hidden = true;
+  if (wrap) wrap.hidden = true;
   if (intro) intro.hidden = false;
   if (hint) hint.hidden = true;
   if (label) {
@@ -1205,9 +1279,13 @@ function showConnectForm(options = {}) {
   }
 
   hideError('#connect-error');
-  $('#connect-intro').hidden = true;
+  const intro = $('#connect-intro');
+  if (intro) intro.hidden = true;
+  const wrap = $('#connect-form-wrap');
+  if (wrap) wrap.hidden = false;
   form.hidden = false;
-  $('#connect-hint').hidden = false;
+  const hint = $('#connect-hint');
+  if (hint) hint.hidden = false;
 
   const focusTarget = options.file
     ? form.querySelector('[name="password"]')
@@ -1219,6 +1297,11 @@ function showBuilderScreen() {
   $('#connect-screen').hidden = true;
   $('#builder').hidden = false;
   $('#preview').hidden = true;
+  state.settingsOpen = false;
+  const settingsScreen = $('#settings-screen');
+  if (settingsScreen) settingsScreen.hidden = true;
+  $('#builder').classList.remove('settings-open');
+  updateStatusBar();
   applyLayoutSizes();
 }
 
@@ -1267,18 +1350,20 @@ function enterBuilder(data) {
   state.multi = [];
   state.expanded = new Set(state.project.forms.map((form) => form.id));
   state.dirty = false;
+  state.settingsDirty = false;
   state.dbLink = null;
   state.clipboard = null;
 
   const dbLabel = $('#db-label');
   if (dbLabel) {
-    dbLabel.textContent =
+    dbLabel.textContent = 'Подключено';
+    dbLabel.title =
       state.db.database + ' · ' + state.db.user + '@' + state.db.host + ':' + state.db.port;
   }
   const currentName = $('#db-current-name');
   if (currentName) currentName.textContent = state.db.database || '—';
 
-  setSaveStatus('Сохранено');
+  setSaveStatus('Все изменения сохранены');
   showBuilderScreen();
   switchMainTab('builder');
   renderAll();
@@ -1296,6 +1381,7 @@ function renderAll() {
   updateCrumb();
   updateFormSizeLabel(currentForm());
   updateAlignToolbar();
+  updateStatusBar();
 }
 
 /* =========================================================================
@@ -1325,51 +1411,73 @@ function formatProjectDate(value) {
   });
 }
 
+function homeProjectCard(project) {
+  const forms = Number(project.forms) || 0;
+  const location = project.host
+    ? project.host + (project.port ? ':' + project.port : '')
+    : '—';
+  return (
+    '<article class="project-card" data-connect-project="' + escapeAttr(project.file) + '"' +
+    ' data-project-name="' + escapeAttr(project.name) + '"' +
+    ' data-project-database="' + escapeAttr(project.database || '') + '"' +
+    ' data-project-host="' + escapeAttr(project.host || '') + '"' +
+    ' data-project-port="' + escapeAttr(String(project.port || '')) + '"' +
+    ' data-project-user="' + escapeAttr(project.user || '') + '">' +
+    '<div class="project-card-head">' +
+    '<span class="pc-icon"><svg class="ic"><use href="#i-db"></use></svg></span>' +
+    '<span class="pc-text">' +
+    '<b>' + escapeHtml(project.name) + '</b>' +
+    '<small>' + escapeHtml(project.database || 'база не указана') + '</small>' +
+    '</span>' +
+    '<button type="button" class="btn btn-ghost btn-sm project-open-btn" data-connect-project="' +
+    escapeAttr(project.file) + '">Открыть</button>' +
+    '</div>' +
+    '<div class="project-card-meta">' +
+    '<span><svg class="ic"><use href="#i-db"></use></svg>' + escapeHtml(location) + '</span>' +
+    '<span>PostgreSQL</span>' +
+    '<span>' + forms + ' ' + formsWord(forms) + '</span>' +
+    '</div>' +
+    '</article>'
+  );
+}
+
+function renderHomeProjects() {
+  const list = $('#connect-library');
+  const count = $('#home-project-count');
+  if (!list) return;
+  const query = String($('#home-search')?.value || '').trim().toLowerCase();
+  const projects = state.homeProjects.filter((project) => {
+    if (!query) return true;
+    return (
+      String(project.name || '').toLowerCase().includes(query) ||
+      String(project.database || '').toLowerCase().includes(query) ||
+      String(project.host || '').toLowerCase().includes(query)
+    );
+  });
+  if (count) count.textContent = String(state.homeProjects.length);
+  if (!state.homeProjects.length) {
+    list.innerHTML =
+      '<div class="empty-small">Сохранённых проектов пока нет.<br>' +
+      'Создайте первый проект кнопкой слева.</div>';
+    return;
+  }
+  if (!projects.length) {
+    list.innerHTML = '<div class="empty-small">Проекты не найдены. Попробуйте другой запрос.</div>';
+    return;
+  }
+  list.innerHTML = projects.map(homeProjectCard).join('');
+}
+
 async function loadConnectProjects() {
   const list = $('#connect-library');
   if (!list) return;
   list.innerHTML = '<div class="empty-small">Загрузка…</div>';
   try {
     const data = await api('/api/projects');
-    const projects = Array.isArray(data.projects) ? data.projects : [];
-    if (!projects.length) {
-      list.innerHTML =
-        '<div class="empty-small">Сохранённых проектов пока нет.<br>' +
-        'Создайте первый проект кнопкой ниже.</div>';
-      return;
-    }
-    list.innerHTML = projects
-      .map((project) => {
-        const forms = Number(project.forms) || 0;
-        const details = [
-          project.database || 'база не указана',
-          forms + ' ' + formsWord(forms),
-          formatProjectDate(project.modified),
-        ].filter(Boolean);
-        const location = project.host
-          ? project.host + (project.port ? ':' + project.port : '')
-          : '';
-        return (
-          '<button type="button" class="connect-project" data-connect-project="' +
-          escapeAttr(project.file) +
-          '" data-project-name="' + escapeAttr(project.name) +
-          '" data-project-database="' + escapeAttr(project.database || '') +
-          '" data-project-host="' + escapeAttr(project.host || '') +
-          '" data-project-port="' + escapeAttr(String(project.port || '')) +
-          '" data-project-user="' + escapeAttr(project.user || '') + '">' +
-          '<span class="connect-project-main">' +
-          '<b>' + escapeHtml(project.name) + '</b>' +
-          '<small>' + escapeHtml(details.join(' · ')) + '</small>' +
-          (location
-            ? '<small class="connect-project-meta">' + escapeHtml(location) + '</small>'
-            : '') +
-          '</span>' +
-          '<span class="connect-project-open">Открыть →</span>' +
-          '</button>'
-        );
-      })
-      .join('');
+    state.homeProjects = Array.isArray(data.projects) ? data.projects : [];
+    renderHomeProjects();
   } catch (error) {
+    state.homeProjects = [];
     list.innerHTML =
       '<div class="empty-small">Не удалось прочитать список проектов: ' +
       escapeHtml(error.message) + '</div>';
@@ -1435,10 +1543,30 @@ function bindConnectScreen() {
     });
   }
 
+  const homeSearch = $('#home-search');
+  if (homeSearch) {
+    homeSearch.addEventListener('input', renderHomeProjects);
+  }
+
+  const homeClose = $('#home-close-btn');
+  if (homeClose) {
+    homeClose.addEventListener('click', () => {
+      window.close();
+    });
+  }
+
+  const homeMore = $('#home-more-btn');
+  if (homeMore) {
+    homeMore.addEventListener('click', () => {
+      window.open('https://github.com/feched/DB2UI_Studio', '_blank', 'noopener');
+    });
+  }
+
   const library = $('#connect-library');
   if (library) {
     library.addEventListener('click', (event) => {
-      const item = event.target.closest('[data-connect-project]');
+      const item = event.target.closest('.project-card') ||
+        event.target.closest('[data-connect-project]');
       if (!item) return;
       autoOpenProject(item);
     });
@@ -1560,12 +1688,8 @@ function applyTables(tables) {
 }
 
 async function refreshSchema(options = {}) {
-  const button = options.button || $('#refresh-schema-btn');
-  const oldText = button ? button.textContent : '';
-  if (button) {
-    button.disabled = true;
-    button.textContent = '↻ Чтение…';
-  }
+  const button = options.button || $('#refresh-tables-btn');
+  if (button) button.disabled = true;
   try {
     const data = await api('/api/schema/refresh', { method: 'POST' });
     applyTables(data.tables);
@@ -1573,10 +1697,7 @@ async function refreshSchema(options = {}) {
   } catch (error) {
     toast(error.message, 'error');
   } finally {
-    if (button) {
-      button.disabled = false;
-      button.textContent = oldText;
-    }
+    if (button) button.disabled = false;
   }
 }
 
@@ -1584,35 +1705,142 @@ async function refreshSchema(options = {}) {
    Общая обвязка редактора
    ========================================================================= */
 
+function setCanvasZoom(value) {
+  canvasZoom = clamp(num(value, 1), 0.4, 2);
+  const canvas = $('#canvas');
+  if (canvas) canvas.style.zoom = String(canvasZoom);
+  const select = $('#zoom-select');
+  if (select) select.value = String(canvasZoom);
+}
+
+function setCanvasTool(tool) {
+  const pointer = $('#pointer-tool');
+  const hand = $('#hand-tool');
+  if (pointer) pointer.classList.toggle('tool-active', tool !== 'hand');
+  if (hand) hand.classList.toggle('tool-active', tool === 'hand');
+  const scroll = $('#canvas-scroll');
+  if (scroll) scroll.classList.toggle('pan-tool', tool === 'hand');
+}
+
+function toggleGrid() {
+  if (!state.project) return;
+  state.project.settings.show_grid = !showGridEnabled();
+  syncSettingsUi();
+  renderCanvas();
+  scheduleSave();
+}
+
+function bindThemeControls() {
+  $$('[data-theme-toggle]').forEach((button) => {
+    button.addEventListener('click', toggleTheme);
+  });
+  $$('[data-theme-choice]').forEach((card) => {
+    card.addEventListener('click', () => {
+      applyTheme(card.dataset.themeChoice);
+      if (state.settingsOpen) {
+        state.settingsDirty = true;
+        updateSettingsDirty();
+      }
+    });
+  });
+}
+
 function bindBuilderChrome() {
-  $('#refresh-schema-btn').addEventListener('click', () => refreshSchema());
-  $('#refresh-tables-btn').addEventListener('click', () => refreshSchema());
-  $('#disconnect-btn').addEventListener('click', disconnect);
-  $('#preview-btn').addEventListener('click', startPreview);
-  $('#add-form-btn').addEventListener('click', addForm);
-  $('#project-btn').addEventListener('click', openProjectDialog);
-  $('#preview-home-btn').addEventListener('click', goPreviewHome);
-  $('#exit-preview-btn').addEventListener('click', exitPreview);
-  $('#preview-logout-btn').addEventListener('click', logoutPreview);
+  const refreshTables = $('#refresh-tables-btn');
+  if (refreshTables) refreshTables.addEventListener('click', () => refreshSchema({ button: refreshTables }));
+
+  const previewBtn = $('#preview-btn');
+  if (previewBtn) previewBtn.addEventListener('click', startPreview);
+  const addFormBtn = $('#add-form-btn');
+  if (addFormBtn) addFormBtn.addEventListener('click', addForm);
+  const projectBtn = $('#project-btn');
+  if (projectBtn) projectBtn.addEventListener('click', openProjectDialog);
+
+  const projectMenu = $('#project-menu');
+  const closeProjectMenu = () => {
+    if (projectMenu) projectMenu.hidden = true;
+  };
+  const toggleProjectMenu = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    if (projectMenu) projectMenu.hidden = !projectMenu.hidden;
+  };
+  const switcher = $('#project-switcher-btn');
+  if (switcher) switcher.addEventListener('click', toggleProjectMenu);
+  const moreBtn = $('#builder-more-btn');
+  if (moreBtn) moreBtn.addEventListener('click', toggleProjectMenu);
+  if (projectMenu) {
+    projectMenu.addEventListener('click', (event) => {
+      const item = event.target.closest('[data-project-menu]');
+      if (!item) return;
+      closeProjectMenu();
+      switch (item.dataset.projectMenu) {
+        case 'settings':
+          openSettingsScreen();
+          break;
+        case 'file':
+          openProjectDialog();
+          break;
+        case 'preview':
+          startPreview();
+          break;
+        case 'export':
+          downloadAppExe();
+          break;
+        case 'disconnect':
+          disconnect();
+          break;
+        default:
+          break;
+      }
+    });
+  }
+
+  const closeBtn = $('#builder-close-btn');
+  if (closeBtn) closeBtn.addEventListener('click', disconnect);
+  const paletteBtn = $('#command-palette-btn');
+  if (paletteBtn) paletteBtn.addEventListener('click', openCommandPalette);
+
+  const previewHome = $('#preview-home-btn');
+  if (previewHome) previewHome.addEventListener('click', goPreviewHome);
+  const exitPreviewBtn = $('#exit-preview-btn');
+  if (exitPreviewBtn) exitPreviewBtn.addEventListener('click', exitPreview);
+  const logoutBtn = $('#preview-logout-btn');
+  if (logoutBtn) logoutBtn.addEventListener('click', logoutPreview);
+
   const topbarDownload = $('#app-download-btn');
   if (topbarDownload) topbarDownload.addEventListener('click', downloadAppExe);
   const previewDownload = $('#preview-download-btn');
   if (previewDownload) previewDownload.addEventListener('click', downloadAppExe);
 
-  $('#undo-btn').addEventListener('click', undoProject);
-  $('#redo-btn').addEventListener('click', redoProject);
+  const undoBtn = $('#undo-btn');
+  if (undoBtn) undoBtn.addEventListener('click', undoProject);
+  const redoBtn = $('#redo-btn');
+  if (redoBtn) redoBtn.addEventListener('click', redoProject);
 
   const gapH = $('#gap-h-btn');
   if (gapH) gapH.addEventListener('click', () => applyEqualGap('h'));
   const gapV = $('#gap-v-btn');
   if (gapV) gapV.addEventListener('click', () => applyEqualGap('v'));
 
-  $('#snap-toggle').addEventListener('change', (event) => {
-    if (!state.project) return;
-    state.project.settings.snap = event.target.checked;
-    syncProjectDialog();
-    scheduleSave();
-  });
+  const snapToggle = $('#snap-toggle');
+  if (snapToggle) {
+    snapToggle.addEventListener('change', (event) => {
+      if (!state.project) return;
+      state.project.settings.snap = event.target.checked;
+      syncSettingsUi();
+      scheduleSave();
+    });
+  }
+
+  const zoomSelect = $('#zoom-select');
+  if (zoomSelect) zoomSelect.addEventListener('change', () => setCanvasZoom(zoomSelect.value));
+  const gridToggle = $('#grid-toggle-btn');
+  if (gridToggle) gridToggle.addEventListener('click', toggleGrid);
+  const pointerTool = $('#pointer-tool');
+  if (pointerTool) pointerTool.addEventListener('click', () => setCanvasTool('pointer'));
+  const handTool = $('#hand-tool');
+  if (handTool) handTool.addEventListener('click', () => setCanvasTool('hand'));
 
   $$('#align-toolbar .align-btn').forEach((button) => {
     button.addEventListener('click', () => alignSelection(button.dataset.align));
@@ -1630,6 +1858,9 @@ function bindBuilderChrome() {
   bindAuthScreen();
   bindRoutinesScreen();
   bindProjectDialog();
+  bindSettingsScreen();
+  bindCommandPalette();
+  bindThemeControls();
   bindHintDismissal();
   bindResizers();
 }
@@ -1666,9 +1897,7 @@ function applyLayoutSizes() {
   if (rect.width < 200 || rect.height < 100) return;
   const palette = workspace.querySelector('.palette');
   const inspector = workspace.querySelector('.inspector');
-  const paletteItems = palette?.querySelector('.palette-items');
-  const tree = inspector?.querySelector('.tree-section');
-  if (!palette || !inspector || !paletteItems || !tree) return;
+  if (!palette || !inspector) return;
 
   const saved = readSavedLayout();
   const current = layoutSizes || {};
@@ -1676,32 +1905,28 @@ function applyLayoutSizes() {
   const centerMin = 320;
 
   const sourceLeft = Number(current.left) || Number(saved.left) ||
-    palette.getBoundingClientRect().width || 270;
+    palette.getBoundingClientRect().width || 264;
   const sourceRight = Number(current.right) || Number(saved.right) ||
-    inspector.getBoundingClientRect().width || 354;
+    inspector.getBoundingClientRect().width || 320;
   const maxLeft = Math.max(150, rect.width - 240 - centerMin - gutter);
-  const left = clamp(Math.round(sourceLeft), 150, Math.min(560, maxLeft));
+  const left = clamp(Math.round(sourceLeft), 180, Math.min(560, maxLeft));
   const maxRight = Math.max(220, rect.width - left - centerMin - gutter);
   const right = clamp(Math.round(sourceRight), 220, Math.min(680, maxRight));
 
   workspace.style.setProperty('--sidebar-left', left + 'px');
   workspace.style.setProperty('--sidebar-right', right + 'px');
 
-  const paletteRect = palette.getBoundingClientRect();
-  const sourcePalette = Number(current.palette) || Number(saved.palette) ||
-    paletteItems.getBoundingClientRect().height;
-  const maxPalette = Math.max(110, paletteRect.height - 220);
-  const paletteHeight = clamp(Math.round(sourcePalette), 90, maxPalette);
+  const sourcePalette = Number(current.palette) || Number(saved.palette) || 270;
+  const maxPalette = Math.max(120, rect.height - 300);
+  const paletteHeight = clamp(Math.round(sourcePalette), 110, Math.min(360, maxPalette));
   palette.style.setProperty('--palette-items-height', paletteHeight + 'px');
 
-  const inspectorRect = inspector.getBoundingClientRect();
-  const sourceTree = Number(current.tree) || Number(saved.tree) ||
-    inspectorRect.height * 0.44;
-  const maxTree = Math.max(130, inspectorRect.height - 220);
-  const treeHeight = clamp(Math.round(sourceTree), 110, maxTree);
-  inspector.style.setProperty('--tree-height', treeHeight + 'px');
+  const sourceForms = Number(current.forms) || Number(saved.forms) || 120;
+  const maxForms = Math.max(90, rect.height - 380);
+  const formsHeight = clamp(Math.round(sourceForms), 70, Math.min(340, maxForms));
+  palette.style.setProperty('--forms-height', formsHeight + 'px');
 
-  layoutSizes = { left, right, palette: paletteHeight, tree: treeHeight };
+  layoutSizes = { left, right, palette: paletteHeight, forms: formsHeight };
 }
 
 function resizeLayout(key, size) {
@@ -1712,7 +1937,7 @@ function resizeLayout(key, size) {
     if (!workspace) return;
     const rect = workspace.getBoundingClientRect();
     const other = key === 'left' ? layoutSizes.right : layoutSizes.left;
-    const min = key === 'left' ? 150 : 220;
+    const min = key === 'left' ? 180 : 220;
     const limit = key === 'left' ? 560 : 680;
     const max = Math.max(min, rect.width - other - 320 - 14);
     const value = clamp(Math.round(size), min, Math.min(limit, max));
@@ -1724,19 +1949,19 @@ function resizeLayout(key, size) {
     return;
   }
   if (key === 'tree') {
-    const inspector = $('.inspector');
-    if (!inspector) return;
-    const max = Math.max(130, inspector.getBoundingClientRect().height - 220);
-    const value = clamp(Math.round(size), 110, max);
-    layoutSizes.tree = value;
-    inspector.style.setProperty('--tree-height', value + 'px');
+    const palette = $('.palette');
+    if (!palette) return;
+    const max = Math.max(90, palette.getBoundingClientRect().height - 300);
+    const value = clamp(Math.round(size), 70, Math.min(340, max));
+    layoutSizes.forms = value;
+    palette.style.setProperty('--forms-height', value + 'px');
     return;
   }
   if (key === 'palette') {
     const palette = $('.palette');
     if (!palette) return;
-    const max = Math.max(110, palette.getBoundingClientRect().height - 220);
-    const value = clamp(Math.round(size), 90, max);
+    const max = Math.max(120, palette.getBoundingClientRect().height - 300);
+    const value = clamp(Math.round(size), 110, Math.min(360, max));
     layoutSizes.palette = value;
     palette.style.setProperty('--palette-items-height', value + 'px');
   }
@@ -1751,13 +1976,14 @@ function resetLayoutSizes() {
   }
   const workspace = $('.workspace');
   const palette = $('.palette');
-  const inspector = $('.inspector');
   if (workspace) {
     workspace.style.removeProperty('--sidebar-left');
     workspace.style.removeProperty('--sidebar-right');
   }
-  if (palette) palette.style.removeProperty('--palette-items-height');
-  if (inspector) inspector.style.removeProperty('--tree-height');
+  if (palette) {
+    palette.style.removeProperty('--palette-items-height');
+    palette.style.removeProperty('--forms-height');
+  }
   applyLayoutSizes();
 }
 
@@ -1847,6 +2073,7 @@ function bindMainTabs() {
 
 function switchMainTab(tab) {
   if (tab !== 'builder' && tab !== 'database' && tab !== 'auth' && tab !== 'routines') tab = 'builder';
+  if (state.settingsOpen) hideSettingsScreen();
   state.mainTab = tab;
   const activeMain = tab === 'database' ? 'builder' : tab;
   $$('#main-tabs .main-tab').forEach((button) => {
@@ -1876,6 +2103,7 @@ function switchMainTab(tab) {
   } else if (tab === 'routines') {
     openRoutinesScreen();
   }
+  updateStatusBar();
 }
 
 function bindFormTabs() {
@@ -1911,7 +2139,8 @@ function renderFormTabs() {
   if (!state.openForms.length && state.currentFormId) state.openForms = [state.currentFormId];
 
   const canClose = state.openForms.length > 1;
-  let html = state.openForms
+  let html = '<div class="form-tabs-left">';
+  html += state.openForms
     .map((formId) => {
       const form = findForm(formId);
       if (!form) return '';
@@ -1927,13 +2156,15 @@ function renderFormTabs() {
       );
     })
     .join('');
-
-  html +=
-    '<button type="button" class="form-tab system-tab' +
-    (state.mainTab === 'database' ? ' active' : '') +
-    '" data-open-database title="Таблицы и связи — в той же полосе, что и формы">' +
-    '<span class="st-icon">▦</span> Таблицы и связи</button>';
   html += '<button type="button" class="form-tab-add" id="form-tab-add" title="Новая форма">＋</button>';
+  html += '</div>';
+  html += '<div class="form-tabs-spacer"></div>';
+  html +=
+    '<button type="button" class="editor-tab-link' +
+    (state.mainTab === 'database' ? ' active' : '') +
+    '" data-open-database title="Таблицы и связи">' +
+    '<svg class="ic"><use href="#i-table"></use></svg> Таблицы и связи</button>';
+  html += '<span class="editor-tab-count">' + forms.length + ' ' + formsWord(forms.length) + '</span>';
   wrap.innerHTML = html;
 }
 
@@ -1963,7 +2194,8 @@ function closeFormTab(formId) {
    ========================================================================= */
 
 function bindPalette() {
-  $$('.palette-item').forEach((item) => {
+  const tiles = $$('.palette-tile');
+  tiles.forEach((item) => {
     item.addEventListener('dragstart', (event) => {
       const payload = JSON.stringify({ kind: 'element', type: item.dataset.type });
       event.dataTransfer.effectAllowed = 'copy';
@@ -1971,36 +2203,51 @@ function bindPalette() {
       event.dataTransfer.setData('text/plain', payload);
     });
     item.addEventListener('click', () => {
-      addElement(item.dataset.type, null, null);
+      if (item.dataset.type === 'form') addForm();
+      else addElement(item.dataset.type, null, null);
     });
   });
 
-  $('#table-list').addEventListener('dragstart', (event) => {
-    const item = event.target.closest('.table-item');
-    if (!item) return;
-    const table = state.tables.find(
-      (t) => t.schema === item.dataset.schema && t.name === item.dataset.table
-    );
-    if (!table) return;
-    const payload = JSON.stringify({
-      kind: 'table',
-      schema: table.schema,
-      table: table.name,
-      label: table.label,
+  const search = $('#element-search');
+  if (search) {
+    search.addEventListener('input', () => {
+      const query = String(search.value || '').trim().toLowerCase();
+      tiles.forEach((tile) => {
+        const label = String(tile.textContent || '').toLowerCase();
+        tile.hidden = !!query && !label.includes(query);
+      });
     });
-    event.dataTransfer.effectAllowed = 'copy';
-    event.dataTransfer.setData('application/x-db2ui', payload);
-    event.dataTransfer.setData('text/plain', payload);
-  });
+  }
 
-  $('#table-list').addEventListener('click', (event) => {
-    const item = event.target.closest('.table-item');
-    if (!item) return;
-    const table = state.tables.find(
-      (t) => t.schema === item.dataset.schema && t.name === item.dataset.table
-    );
-    if (table) addElement('table', null, null, { table: tableRefOf(table), name: table.label });
-  });
+  const tableList = $('#table-list');
+  if (tableList) {
+    tableList.addEventListener('dragstart', (event) => {
+      const item = event.target.closest('.table-item');
+      if (!item) return;
+      const table = state.tables.find(
+        (t) => t.schema === item.dataset.schema && t.name === item.dataset.table
+      );
+      if (!table) return;
+      const payload = JSON.stringify({
+        kind: 'table',
+        schema: table.schema,
+        table: table.name,
+        label: table.label,
+      });
+      event.dataTransfer.effectAllowed = 'copy';
+      event.dataTransfer.setData('application/x-db2ui', payload);
+      event.dataTransfer.setData('text/plain', payload);
+    });
+
+    tableList.addEventListener('click', (event) => {
+      const item = event.target.closest('.table-item');
+      if (!item) return;
+      const table = state.tables.find(
+        (t) => t.schema === item.dataset.schema && t.name === item.dataset.table
+      );
+      if (table) addElement('table', null, null, { table: tableRefOf(table), name: table.label });
+    });
+  }
 }
 
 function renderTablePalette() {
@@ -2011,20 +2258,40 @@ function renderTablePalette() {
     return;
   }
 
-  list.innerHTML = state.tables
-    .map(
-      (table) => `
-      <div class="table-item" draggable="true"
-           data-schema="${escapeAttr(table.schema)}"
-           data-table="${escapeAttr(table.name)}"
-           title="Перетащите таблицу на холст">
-        <span class="ti-icon">▦</span>
-        <span class="ti-text">
-          <b>${escapeHtml(table.label)}</b>
-          <small>${table.columns.length} колонок${table.primary_key.length ? '' : ' · без ключа'}</small>
-        </span>
-      </div>`
-    )
+  const groups = new Map();
+  state.tables.forEach((table) => {
+    const schema = table.schema || 'public';
+    if (!groups.has(schema)) groups.set(schema, []);
+    groups.get(schema).push(table);
+  });
+
+  list.innerHTML = Array.from(groups.entries())
+    .map(([schema, tables]) => {
+      const rows = tables
+        .map(
+          (table) => `
+          <div class="table-item" draggable="true"
+               data-schema="${escapeAttr(table.schema)}"
+               data-table="${escapeAttr(table.name)}"
+               title="Перетащите таблицу на холст">
+            <span class="ti-icon">▦</span>
+            <span class="ti-text">
+              <b>${escapeHtml(table.label)}</b>
+              <small>${table.columns.length} колонок${table.primary_key.length ? '' : ' · без ключа'}</small>
+            </span>
+          </div>`
+        )
+        .join('');
+      return `
+        <div class="table-schema">
+          <div class="table-schema-row">
+            <svg class="ic"><use href="#i-db"></use></svg>
+            <span>${escapeHtml(schema)}</span>
+            <small>${tables.length}</small>
+          </div>
+          <div class="table-schema-items">${rows}</div>
+        </div>`;
+    })
     .join('');
 }
 
@@ -2046,6 +2313,7 @@ function selectForm(formId) {
   renderTree();
   renderProperties();
   updateCrumb();
+  updateStatusBar();
 }
 
 function selectElement(formId, elementId) {
@@ -2062,6 +2330,7 @@ function selectElement(formId, elementId) {
   renderTree();
   renderProperties();
   updateCrumb();
+  updateStatusBar();
 }
 
 function selectMany(formId, ids) {
@@ -2104,11 +2373,13 @@ function updateCrumb() {
 
 function updateFormSizeLabel(form) {
   const label = $('#form-size-label');
-  if (!label) return;
-  const root = rootFormElement(form);
-  label.textContent = root
-    ? 'экран ' + Math.round(root.w) + ' × ' + Math.round(root.h) + ' px'
-    : 'рабочее пространство';
+  const root = form ? rootFormElement(form) : null;
+  const width = root ? root.w : (form?.width || 960);
+  const height = root ? root.h : (form?.height || 540);
+  const text = Math.round(width) + ' × ' + Math.round(height);
+  if (label) label.textContent = text;
+  const caption = $('#canvas-size-caption');
+  if (caption) caption.textContent = text;
 }
 
 function elementGeometryStyle(element) {
@@ -2142,9 +2413,56 @@ function applyFormSurfaceStyles(form) {
 function syncSettingsUi() {
   const snap = $('#snap-toggle');
   if (snap) snap.checked = snapEnabled();
+  const gridToggle = $('#grid-toggle-btn');
+  if (gridToggle) gridToggle.classList.toggle('tool-active', showGridEnabled());
   syncProjectDialog();
+  syncSettingsScreen();
+  updateStatusBar();
   const form = currentForm();
   if (form) applyFormSurfaceStyles(form);
+}
+
+function updateStatusBar() {
+  const db = state.db;
+  const form = currentForm();
+  const title = $('#project-title');
+  if (title) title.textContent = state.project?.name || 'Проект';
+  const dbNode = $('#status-db');
+  if (dbNode) {
+    dbNode.textContent = db
+      ? 'PostgreSQL · ' + (db.database || '—')
+      : 'PostgreSQL · —';
+  }
+  const hostNode = $('#status-host');
+  if (hostNode) {
+    hostNode.textContent = db
+      ? (db.host || 'localhost') + ':' + (db.port || 5432)
+      : 'localhost:5432';
+  }
+  const formNode = $('#status-form');
+  if (formNode) {
+    if (state.settingsOpen) {
+      formNode.textContent = 'Настройки проекта';
+    } else if (state.mainTab === 'database') {
+      formNode.textContent = 'База данных: ' + (db?.database || '—');
+    } else if (state.mainTab === 'auth') {
+      formNode.textContent = 'Авторизация';
+    } else if (state.mainTab === 'routines') {
+      formNode.textContent = 'Функции и триггеры';
+    } else {
+      formNode.textContent = form ? 'Форма: ' + form.name : 'Форма';
+    }
+  }
+  const gridNode = $('#status-grid');
+  if (gridNode) {
+    gridNode.textContent = state.settingsOpen
+      ? 'Локально'
+      : state.mainTab === 'builder'
+        ? 'Сетка: ' + gridSize() + ' px'
+        : 'PostgreSQL';
+  }
+  const connection = $('#status-connection');
+  if (connection) connection.textContent = state.connected ? 'Соединение активно' : 'Нет соединения';
 }
 
 function updateAlignToolbar() {
@@ -2453,7 +2771,9 @@ function deleteSelectedElements() {
    ========================================================================= */
 
 function bindTree() {
-  $('#forms-tree').addEventListener('click', (event) => {
+  const tree = $('#forms-tree');
+  if (!tree) return;
+  tree.addEventListener('click', (event) => {
     const wrap = event.target.closest('.tree-form');
     if (!wrap) return;
     const formId = wrap.dataset.formId;
@@ -2466,22 +2786,7 @@ function bindTree() {
       return;
     }
 
-    const chevron = event.target.closest('[data-act="toggle"]');
-    if (chevron) {
-      event.stopPropagation();
-      if (state.expanded.has(formId)) state.expanded.delete(formId);
-      else state.expanded.add(formId);
-      renderTree();
-      return;
-    }
-
-    const elementRow = event.target.closest('.tree-element');
-    if (elementRow) {
-      selectElement(formId, elementRow.dataset.elementId);
-      return;
-    }
-
-    if (event.target.closest('.form-row')) openFormTab(formId);
+    openFormTab(formId);
   });
 }
 
@@ -2511,28 +2816,16 @@ function renderTree() {
   const tree = $('#forms-tree');
   if (!tree || !state.project) return;
 
-  const selectedSet = new Set(selectedIds());
   tree.innerHTML = state.project.forms
     .map((form) => {
-      const expanded = state.expanded.has(form.id);
       const isCurrent = form.id === state.currentFormId;
-      const root = rootFormElement(form);
-      const children = root
-        ? treeElementsHtml(form, root.id, 1, selectedSet)
-        : '';
-      const content =
-        (root ? treeElementRow(form, root, 0, selectedSet) : '') +
-        (children || '<div class="tree-empty">Экран пуст — перетащите элемент внутрь формы</div>');
-
       return `
       <div class="tree-form ${isCurrent ? 'current' : ''}" data-form-id="${escapeAttr(form.id)}">
-        <div class="tree-row form-row">
-          <button class="chevron" data-act="toggle" title="Свернуть / развернуть">${expanded ? '▾' : '▸'}</button>
+        <div class="tree-row form-row" title="${escapeAttr(form.name)}">
           <span class="form-title">${escapeHtml(form.name)}</span>
           ${form.id === state.project.start_form ? '<span class="badge-start">старт</span>' : ''}
           <button class="tree-menu-btn" data-act="menu" title="Действия с формой">⋯</button>
         </div>
-        <div class="tree-elements" ${expanded ? '' : 'hidden'}>${content}</div>
       </div>`;
     })
     .join('');
@@ -2700,8 +2993,9 @@ function bindCanvas() {
     if (!body) return;
 
     const rect = body.getBoundingClientRect();
-    const x = event.clientX - rect.left - 20;
-    const y = event.clientY - rect.top - 16;
+    const zoom = canvasZoom || 1;
+    const x = (event.clientX - rect.left) / zoom - 20;
+    const y = (event.clientY - rect.top) / zoom - 16;
 
     if (payload.kind === 'table') {
       const table = state.tables.find(
@@ -2795,8 +3089,9 @@ function bindCanvas() {
 function beginMarquee(event, form, canvas) {
   event.preventDefault();
   const rect = canvas.getBoundingClientRect();
-  const startX = event.clientX - rect.left;
-  const startY = event.clientY - rect.top;
+  const zoom = canvasZoom || 1;
+  const startX = (event.clientX - rect.left) / zoom;
+  const startY = (event.clientY - rect.top) / zoom;
   const box = document.createElement('div');
   box.className = 'marquee-box';
   canvas.appendChild(box);
@@ -2805,8 +3100,8 @@ function beginMarquee(event, form, canvas) {
   let finished = false;
 
   const onMove = (moveEvent) => {
-    const x = moveEvent.clientX - rect.left;
-    const y = moveEvent.clientY - rect.top;
+    const x = (moveEvent.clientX - rect.left) / zoom;
+    const y = (moveEvent.clientY - rect.top) / zoom;
     const left = Math.max(0, Math.min(startX, x));
     const top = Math.max(0, Math.min(startY, y));
     const right = Math.min(canvas.clientWidth, Math.max(startX, x));
@@ -3332,8 +3627,9 @@ function beginDrag(event, form, elements, primary) {
   const useSnap = isFormDrag ? false : snapEnabled();
 
   const onMove = (moveEvent) => {
-    const dx = moveEvent.clientX - startX;
-    const dy = moveEvent.clientY - startY;
+    const zoom = canvasZoom || 1;
+    const dx = (moveEvent.clientX - startX) / zoom;
+    const dy = (moveEvent.clientY - startY) / zoom;
     if (Math.abs(dx) > 1 || Math.abs(dy) > 1) moved = true;
 
     const targets = isFormDrag
@@ -3427,8 +3723,9 @@ function beginResize(event, form, element) {
   let moved = false;
 
   const onMove = (moveEvent) => {
-    const dx = moveEvent.clientX - startX;
-    const dy = moveEvent.clientY - startY;
+    const zoom = canvasZoom || 1;
+    const dx = (moveEvent.clientX - startX) / zoom;
+    const dy = (moveEvent.clientY - startY) / zoom;
     if (Math.abs(dx) > 1 || Math.abs(dy) > 1) moved = true;
 
     const targets = collectSnapTargets(form, exclude, parentId);
@@ -3534,8 +3831,9 @@ function beginGroupResize(event, form, elements) {
   let moved = false;
 
   const onMove = (moveEvent) => {
-    const dx = moveEvent.clientX - startX;
-    const dy = moveEvent.clientY - startY;
+    const zoom = canvasZoom || 1;
+    const dx = (moveEvent.clientX - startX) / zoom;
+    const dy = (moveEvent.clientY - startY) / zoom;
     if (Math.abs(dx) > 1 || Math.abs(dy) > 1) moved = true;
 
     const width = clamp(originW + dx, 40, Math.max(40, content.w - left));
@@ -4517,6 +4815,9 @@ function elementPropertiesHtml(element, form) {
     </div>
     <div class="prop-grid">
       ${propField('Название', 'name', element.name, { full: true })}
+    </div>
+    <div class="prop-section-title">Расположение</div>
+    <div class="prop-grid">
       ${geometry}
     </div>
     ${parent ? '<div class="prop-hint">Элемент находится внутри: <b>' + escapeHtml(parent.name) + '</b>. Координаты и размер задаются относительно этого контейнера.</div>' : ''}
@@ -4526,6 +4827,7 @@ function elementPropertiesHtml(element, form) {
 
   if (element.type === 'form') {
     specific =
+      '<div class="prop-section-title">Оформление</div>' +
       '<div class="prop-grid">' +
       propField('Цвет экрана', 'background', form?.background || '#ffffff', { type: 'color', full: true }) +
       '</div>' +
@@ -4534,6 +4836,7 @@ function elementPropertiesHtml(element, form) {
       'Перетаскивание самой формы двигает экран по рабочему пространству.</div>';
   } else if (element.type === 'text') {
     specific =
+      '<div class="prop-section-title">Оформление</div>' +
       '<div class="prop-grid">' +
       propTextarea('Текст', 'text', element.text) +
       propField('Размер шрифта', 'fontSize', element.fontSize || 20, { type: 'number', min: 8, max: 96 }) +
@@ -4557,10 +4860,14 @@ function elementPropertiesHtml(element, form) {
         roleRouteRowsHtml(element);
     }
     specific =
+      '<div class="prop-section-title">Действие</div>' +
       '<div class="prop-grid">' +
-      propField('Надпись на кнопке', 'text', element.text || 'Кнопка', { full: true }) +
       propSelect('Действие', 'action', selectOptions(ACTIONS, action), true) +
       actionFields +
+      '</div>' +
+      '<div class="prop-section-title">Оформление</div>' +
+      '<div class="prop-grid">' +
+      propField('Надпись на кнопке', 'text', element.text || 'Кнопка', { full: true }) +
       propField('Размер шрифта', 'fontSize', element.fontSize || 14, { type: 'number', min: 8, max: 48 }) +
       propField('Цвет кнопки', 'color', element.color || '#4f46e5', { type: 'color' }) +
       propField('Цвет текста', 'textColor', element.textColor || '#ffffff', { type: 'color' }) +
@@ -4568,6 +4875,7 @@ function elementPropertiesHtml(element, form) {
       '<div class="prop-hint">Кнопка может открывать форму, возвращать на главную, входить, регистрировать, добавлять запись, обновлять таблицы или выполнять выход.</div>';
   } else if (element.type === 'input') {
     specific =
+      '<div class="prop-section-title">Источник данных</div>' +
       '<div class="prop-grid">' +
       propField('Подпись поля', 'label', element.label || '', { full: true }) +
       propSelect('Таблица', 'table', tableOptions(element.table, '— не выбрана —'), true) +
@@ -4579,6 +4887,7 @@ function elementPropertiesHtml(element, form) {
       '<div class="prop-hint">Поле привязывается к колонке таблицы. Кнопка с действием «Добавить запись из полей» переносит значения в базу.</div>';
   } else if (element.type === 'select') {
     specific =
+      '<div class="prop-section-title">Источник данных</div>' +
       '<div class="prop-grid">' +
       propField('Подпись поля', 'label', element.label || 'Выбор', { full: true }) +
       propSelect('Таблица', 'table', tableOptions(element.table, '— не выбрана —'), true) +
@@ -4590,6 +4899,7 @@ function elementPropertiesHtml(element, form) {
       '<div class="prop-hint">Если колонка ссылается на другую таблицу (внешний ключ), список покажет понятные названия вместо 1, 2, 3. Например, роли вместо идентификаторов.</div>';
   } else if (element.type === 'image') {
     specific =
+      '<div class="prop-section-title">Оформление</div>' +
       '<div class="prop-grid">' +
       propField('Ссылка на изображение', 'src', element.src || '', { full: true, placeholder: 'https://… или выберите файл' }) +
       propField('Подпись (alt)', 'alt', element.alt || '', { full: true }) +
@@ -4604,10 +4914,12 @@ function elementPropertiesHtml(element, form) {
     const table = tableFromValue(element.table);
     const noKey = table && !table.primary_key.length;
     specific =
+      '<div class="prop-section-title">Источник данных</div>' +
       '<div class="prop-grid">' +
       propSelect('Таблица из базы', 'table', tableOptions(element.table, '— не выбрана —'), true) +
       propField('Строк на экране', 'limit', element.limit || 50, { type: 'number', min: 1, max: 200 }) +
       '</div>' +
+      '<div class="prop-section-title">Действия с записями</div>' +
       propCheck('Разрешить изменение данных', 'editable', element.editable !== false) +
       (element.editable !== false
         ? '<div style="height:8px"></div>' +
@@ -4621,6 +4933,7 @@ function elementPropertiesHtml(element, form) {
   } else if (element.type === 'panel') {
     const config = normalizePanel(element.panel);
     specific =
+      '<div class="prop-section-title">Оформление</div>' +
       '<div class="prop-grid">' +
       propField('Заголовок панели', 'panel.title', config.title, { full: true }) +
       propField('Внутренние поля, px', 'panel.padding', config.padding, { type: 'number', min: 0, max: 80 }) +
@@ -4632,6 +4945,7 @@ function elementPropertiesHtml(element, form) {
       'В панель можно вкладывать другие панели.</div>';
   } else if (element.type === 'sql') {
     specific =
+      '<div class="prop-section-title">Источник данных</div>' +
       '<div class="prop-grid">' +
       propTextarea('SQL-запрос (SELECT)', 'query', element.query || '') +
       propField('Максимум строк', 'limit', element.limit || 100, { type: 'number', min: 1, max: 500 }) +
@@ -7332,6 +7646,7 @@ function bindProjectDialog() {
   $('#project-name').addEventListener('input', (event) => {
     if (!state.project) return;
     state.project.name = String(event.target.value || '').slice(0, 120);
+    updateStatusBar();
     scheduleSave();
   });
 
@@ -7450,13 +7765,18 @@ async function downloadAppExe() {
     // ошибка сохранения уже показана; собираем приложение из текущего состояния
   }
 
-  const buttons = ['#app-download-btn', '#preview-download-btn', '#project-export-exe-btn']
+  const buttons = [
+    '#app-download-btn',
+    '#preview-download-btn',
+    '#project-export-exe-btn',
+    '#settings-export-btn',
+  ]
     .map((selector) => $(selector))
     .filter(Boolean);
-  const labels = buttons.map((button) => button.textContent);
+  const labels = buttons.map((button) => button.innerHTML);
   buttons.forEach((button) => {
     button.disabled = true;
-    button.textContent = 'Сборка…';
+    button.innerHTML = 'Сборка…';
   });
 
   try {
@@ -7492,7 +7812,7 @@ async function downloadAppExe() {
   } finally {
     buttons.forEach((button, index) => {
       button.disabled = false;
-      button.textContent = labels[index];
+      button.innerHTML = labels[index];
     });
   }
 }
@@ -7636,11 +7956,564 @@ function applyProject(project) {
   state.selected = { kind: 'form', formId: state.currentFormId };
   state.multi = [];
   state.expanded = new Set(state.project.forms.map((form) => form.id));
+  state.settingsDirty = false;
   syncSettingsUi();
   renderAll();
   resetHistory();
   if (state.mainTab === 'auth') renderAuthScreen();
   if (state.mainTab === 'routines') renderRoutinesScreen();
+}
+
+/* =========================================================================
+   Настройки проекта
+   ========================================================================= */
+
+const SETTINGS_SECTION_IDS = [
+  'settings-general',
+  'settings-connection',
+  'settings-export',
+  'settings-appearance',
+  'settings-editor',
+  'settings-shortcuts',
+];
+
+function hideSettingsScreen() {
+  state.settingsOpen = false;
+  const screen = $('#settings-screen');
+  if (screen) screen.hidden = true;
+  const builder = $('#builder');
+  if (builder) builder.classList.remove('settings-open');
+  updateStatusBar();
+}
+
+function closeSettingsScreen() {
+  if (!state.settingsOpen) return;
+  hideSettingsScreen();
+  switchMainTab(state.mainTab || 'builder');
+}
+
+function updateSettingsActive(sectionId) {
+  $$('.settings-nav-item').forEach((item) => {
+    item.classList.toggle('active', item.dataset.settingsTarget === sectionId);
+  });
+  state.settingsSection = sectionId;
+}
+
+let settingsScrollLockUntil = 0;
+
+function scrollSettingsTo(sectionId, smooth = true) {
+  const section = document.getElementById(sectionId);
+  const scroll = $('#settings-scroll');
+  if (!section || !scroll) return;
+  const sectionRect = section.getBoundingClientRect();
+  const scrollRect = scroll.getBoundingClientRect();
+  scroll.scrollTo({
+    top: scroll.scrollTop + sectionRect.top - scrollRect.top - 8,
+    behavior: smooth ? 'smooth' : 'auto',
+  });
+  if (smooth) settingsScrollLockUntil = Date.now() + 850;
+  updateSettingsActive(sectionId);
+}
+
+function updateSettingsDirty() {
+  const node = $('#settings-dirty');
+  if (!node) return;
+  node.classList.toggle('dirty', state.settingsDirty);
+  const label = state.settingsDirty
+    ? 'Есть несохранённые изменения'
+    : 'Нет несохранённых изменений';
+  const span = node.querySelector('span');
+  if (span) {
+    span.textContent = label;
+    return;
+  }
+  const textNode = Array.from(node.childNodes)
+    .reverse()
+    .find((child) => child.nodeType === Node.TEXT_NODE);
+  if (textNode) textNode.textContent = ' ' + label;
+  else node.appendChild(document.createTextNode(label));
+}
+
+function markSettingsDirty() {
+  state.settingsDirty = true;
+  updateSettingsDirty();
+}
+
+function syncSettingsScreen(force = false) {
+  if (!state.project) return;
+  if (!force && state.settingsDirty) return;
+
+  const projectName = state.project.name || '';
+  const nameInput = $('#settings-project-name');
+  if (nameInput) nameInput.value = projectName;
+  const nameLabel = $('#settings-project-name-label');
+  if (nameLabel) nameLabel.textContent = projectName || 'Проект';
+
+  const db = state.db || {};
+  const host = $('#settings-host');
+  if (host) host.value = db.host || '';
+  const port = $('#settings-port');
+  if (port) port.value = db.port || 5432;
+  const dbname = $('#settings-dbname');
+  if (dbname) dbname.value = db.database || '';
+  const user = $('#settings-user');
+  if (user) user.value = db.user || '';
+  const password = $('#settings-password');
+  if (password) password.value = '';
+
+  const gridStep = $('#settings-grid-step');
+  if (gridStep) gridStep.value = gridSize();
+  const snap = $('#settings-snap');
+  if (snap) snap.checked = snapEnabled();
+  const showGrid = $('#settings-show-grid');
+  if (showGrid) showGrid.checked = showGridEnabled();
+
+  const chip = $('#settings-connection-chip');
+  if (chip) {
+    chip.classList.toggle('offline', !state.connected);
+    const label = chip.querySelector('span');
+    if (label) {
+      label.textContent = state.connected ? 'Соединение активно' : 'Нет соединения';
+    }
+  }
+  const sub = $('#settings-connection-sub');
+  if (sub) sub.textContent = 'PostgreSQL · ' + (db.database || '—');
+
+  const result = $('#settings-connection-result');
+  if (result) {
+    result.hidden = true;
+    result.textContent = '';
+    result.className = 'settings-result';
+  }
+
+  state.settingsDirty = false;
+  updateSettingsDirty();
+  syncThemeControls();
+}
+
+function openSettingsScreen(section) {
+  if (!state.project) {
+    toast('Сначала подключитесь к базе и откройте проект.', 'error');
+    return;
+  }
+  state.settingsOpen = true;
+  state.settingsThemeOriginal = state.theme;
+  const builder = $('#builder');
+  if (builder) builder.classList.add('settings-open');
+  const screen = $('#settings-screen');
+  if (screen) screen.hidden = false;
+  syncSettingsScreen(true);
+  updateStatusBar();
+
+  const search = $('#settings-search');
+  if (search) search.value = '';
+  $$('.settings-nav-item').forEach((item) => {
+    item.hidden = false;
+  });
+  $$('[data-settings-section]').forEach((item) => {
+    item.hidden = false;
+  });
+
+  const target = section || null;
+  if (target) {
+    scrollSettingsTo(target, false);
+  } else {
+    const scroll = $('#settings-scroll');
+    if (scroll) scroll.scrollTop = 0;
+    updateSettingsActive(SETTINGS_SECTION_IDS[0]);
+  }
+}
+
+function readSettingsFields() {
+  return {
+    name: String($('#settings-project-name')?.value || '').trim(),
+    host: String($('#settings-host')?.value || '').trim(),
+    port: clamp(Math.round(num($('#settings-port')?.value, 5432)), 1, 65535),
+    dbname: String($('#settings-dbname')?.value || '').trim(),
+    user: String($('#settings-user')?.value || '').trim(),
+    password: String($('#settings-password')?.value || ''),
+    grid: clamp(Math.round(num($('#settings-grid-step')?.value, GRID_DEFAULT)), 2, 64),
+    snap: !!$('#settings-snap')?.checked,
+    show_grid: !!$('#settings-show-grid')?.checked,
+  };
+}
+
+function settingsConnectionChanged(values) {
+  const db = state.db || {};
+  return (
+    values.host !== String(db.host || '') ||
+    values.port !== Number(db.port || 5432) ||
+    values.dbname !== String(db.database || '') ||
+    values.user !== String(db.user || '') ||
+    !!values.password
+  );
+}
+
+function showSettingsResult(message, kind = '') {
+  const node = $('#settings-connection-result');
+  if (!node) return;
+  node.hidden = !message;
+  node.textContent = message || '';
+  node.className = 'settings-result' + (kind ? ' ' + kind : '');
+}
+
+async function checkSettingsConnection() {
+  const values = readSettingsFields();
+  const button = $('#settings-check-btn');
+  if (button) button.disabled = true;
+  showSettingsResult('Проверяем подключение…');
+  try {
+    const data = await api('/api/connection/check', {
+      method: 'POST',
+      body: JSON.stringify({
+        host: values.host,
+        port: values.port,
+        dbname: values.dbname,
+        user: values.user,
+        password: values.password,
+      }),
+    });
+    showSettingsResult(
+      'Подключение успешно: ' + data.database + ' · PostgreSQL ' + data.version,
+      'ok'
+    );
+  } catch (error) {
+    showSettingsResult(error.message, 'error');
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+async function saveSettingsScreen() {
+  if (!state.project) return;
+  const values = readSettingsFields();
+  if (!values.name) {
+    toast('Название проекта не может быть пустым', 'error');
+    return;
+  }
+  if (!values.host || !values.dbname || !values.user) {
+    showSettingsResult('Заполните сервер, базу данных и пользователя.', 'error');
+    return;
+  }
+
+  const button = $('#settings-save-btn');
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'Сохранение…';
+  }
+  const connectionChanged = settingsConnectionChanged(values);
+
+  try {
+    state.project.name = values.name.slice(0, 120);
+    state.project.settings.grid = values.grid;
+    state.project.settings.snap = values.snap;
+    state.project.settings.show_grid = values.show_grid;
+    await saveProject();
+
+    if (connectionChanged) {
+      const data = await api('/api/connection/update', {
+        method: 'POST',
+        body: JSON.stringify({
+          host: values.host,
+          port: values.port,
+          dbname: values.dbname,
+          user: values.user,
+          password: values.password,
+        }),
+      });
+      state.db = {
+        database: data.database,
+        user: data.user,
+        host: data.host,
+        port: data.port,
+        version: data.version,
+      };
+      state.tables = Array.isArray(data.tables) ? data.tables : state.tables;
+      state.project = normalizeProject(data.project, data.database);
+      state.auth = normalizeAuthStatus(data.auth);
+      state.currentFormId = findForm(state.currentFormId)
+        ? state.currentFormId
+        : state.project.start_form;
+      state.selected = { kind: 'form', formId: state.currentFormId };
+      state.multi = [];
+      state.openForms = [state.currentFormId];
+      resetHistory();
+      renderAll();
+    } else {
+      renderTree();
+      renderFormTabs();
+      renderProperties();
+      updateCrumb();
+      updateStatusBar();
+    }
+
+    syncSettingsUi();
+    syncSettingsScreen(true);
+    toast('Настройки сохранены', 'success');
+  } catch (error) {
+    showSettingsResult(error.message, 'error');
+    toast(error.message, 'error');
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = 'Сохранить изменения';
+    }
+  }
+}
+
+function bindSettingsScreen() {
+  const screen = $('#settings-screen');
+  if (!screen) return;
+
+  const back = $('#settings-back-btn');
+  if (back) back.addEventListener('click', closeSettingsScreen);
+
+  const nav = $('#settings-nav');
+  if (nav) {
+    nav.addEventListener('click', (event) => {
+      const item = event.target.closest('[data-settings-target]');
+      if (!item) return;
+      scrollSettingsTo(item.dataset.settingsTarget);
+    });
+  }
+
+  const search = $('#settings-search');
+  if (search) {
+    search.addEventListener('input', () => {
+      const query = String(search.value || '').trim().toLowerCase();
+      $$('.settings-nav-item').forEach((item) => {
+        item.hidden = !!query && !String(item.textContent || '').toLowerCase().includes(query);
+      });
+      $$('[data-settings-section]').forEach((section) => {
+        section.hidden = !!query && !String(section.textContent || '').toLowerCase().includes(query);
+      });
+      if (!query) {
+        $$('.settings-nav-item').forEach((item) => {
+          item.hidden = false;
+        });
+        $$('[data-settings-section]').forEach((section) => {
+          section.hidden = false;
+        });
+      }
+    });
+  }
+
+  const scroll = $('#settings-scroll');
+  if (scroll) {
+    scroll.addEventListener('scroll', () => {
+      if (!state.settingsOpen) return;
+      if (Date.now() < settingsScrollLockUntil) return;
+      const atBottom =
+        scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight - 4;
+      const scrollRect = scroll.getBoundingClientRect();
+      const threshold = scrollRect.top + 96;
+      let active = SETTINGS_SECTION_IDS[0];
+      SETTINGS_SECTION_IDS.forEach((id) => {
+        const section = document.getElementById(id);
+        if (!section) return;
+        const rect = section.getBoundingClientRect();
+        if (rect.top <= threshold) active = id;
+      });
+      if (atBottom) active = SETTINGS_SECTION_IDS[SETTINGS_SECTION_IDS.length - 1];
+      updateSettingsActive(active);
+    });
+  }
+
+  ['#settings-project-name', '#settings-host', '#settings-port', '#settings-dbname',
+    '#settings-user', '#settings-password', '#settings-grid-step'].forEach((selector) => {
+    const input = $(selector);
+    if (input) input.addEventListener('input', markSettingsDirty);
+  });
+  ['#settings-snap', '#settings-show-grid'].forEach((selector) => {
+    const input = $(selector);
+    if (input) input.addEventListener('change', markSettingsDirty);
+  });
+
+  const check = $('#settings-check-btn');
+  if (check) check.addEventListener('click', checkSettingsConnection);
+  const save = $('#settings-save-btn');
+  if (save) save.addEventListener('click', saveSettingsScreen);
+
+  const reset = $('#settings-reset-btn');
+  if (reset) {
+    reset.addEventListener('click', () => {
+      if (state.settingsThemeOriginal) applyTheme(state.settingsThemeOriginal);
+      syncSettingsScreen(true);
+      toast('Изменения сброшены', 'info');
+    });
+  }
+
+  const chip = $('#settings-project-chip');
+  if (chip) chip.addEventListener('click', openProjectDialog);
+
+  const download = $('#settings-project-download');
+  if (download) download.addEventListener('click', downloadCurrentProject);
+  const importBtn = $('#settings-project-import');
+  if (importBtn) {
+    importBtn.addEventListener('click', () => {
+      const input = $('#project-file-input');
+      if (input) input.click();
+    });
+  }
+  const saveAs = $('#settings-project-save-as');
+  if (saveAs) saveAs.addEventListener('click', saveAsProject);
+  const exportBtn = $('#settings-export-btn');
+  if (exportBtn) exportBtn.addEventListener('click', downloadAppExe);
+}
+
+/* =========================================================================
+   Поиск команд
+   ========================================================================= */
+
+const TYPE_ICON_SYMBOLS = {
+  form: 'i-form',
+  text: 'i-text',
+  button: 'i-button',
+  input: 'i-input',
+  select: 'i-list',
+  image: 'i-image',
+  table: 'i-table',
+  panel: 'i-panel',
+  sql: 'i-sql',
+};
+
+function commandCatalog() {
+  const commands = [];
+  if (state.connected) {
+    commands.push({ label: 'Новая форма', hint: 'Форма', icon: 'i-plus', run: addForm });
+    commands.push({ label: 'Сохранить проект', hint: 'Ctrl S', icon: 'i-check', run: saveProject });
+    commands.push({ label: 'Предпросмотр', hint: '', icon: 'i-play', run: startPreview });
+    commands.push({ label: 'Экспорт .exe', hint: '', icon: 'i-download', run: downloadAppExe });
+    commands.push({ label: 'Настройки проекта', hint: '', icon: 'i-settings', run: () => openSettingsScreen() });
+    commands.push({ label: 'Файл проекта…', hint: '', icon: 'i-folder', run: openProjectDialog });
+    commands.push({ label: 'Обновить таблицы', hint: '', icon: 'i-refresh', run: () => refreshSchema() });
+    commands.push({ label: 'Конструктор', hint: '', icon: 'i-form', run: () => switchMainTab('builder') });
+    commands.push({ label: 'Авторизация', hint: '', icon: 'i-key', run: () => switchMainTab('auth') });
+    commands.push({ label: 'Функции и триггеры', hint: '', icon: 'i-code', run: () => switchMainTab('routines') });
+    commands.push({ label: 'Таблицы и связи', hint: '', icon: 'i-table', run: () => switchMainTab('database') });
+    ELEMENT_TYPES.filter((type) => type !== 'form').forEach((type) => {
+      commands.push({
+        label: 'Добавить: ' + TYPE_LABELS[type],
+        hint: 'Элемент',
+        icon: TYPE_ICON_SYMBOLS[type] || 'i-plus',
+        run: () => addElement(type, null, null),
+      });
+    });
+    commands.push({ label: 'Светлая тема', hint: 'Оформление', icon: 'i-sun', run: () => applyTheme('light') });
+    commands.push({ label: 'Тёмная тема', hint: 'Оформление', icon: 'i-moon', run: () => applyTheme('dark') });
+    commands.push({ label: 'Тема как в системе', hint: 'Оформление', icon: 'i-monitor', run: () => applyTheme('system') });
+    commands.push({ label: 'Отключиться от базы', hint: '', icon: 'i-x', run: disconnect });
+  } else {
+    commands.push({ label: 'Новый проект', hint: '', icon: 'i-plus', run: () => showConnectForm({ fresh: true }) });
+    commands.push({ label: 'Обновить список проектов', hint: '', icon: 'i-refresh', run: loadConnectProjects });
+    commands.push({ label: 'Светлая тема', hint: 'Оформление', icon: 'i-sun', run: () => applyTheme('light') });
+    commands.push({ label: 'Тёмная тема', hint: 'Оформление', icon: 'i-moon', run: () => applyTheme('dark') });
+    commands.push({ label: 'Тема как в системе', hint: 'Оформление', icon: 'i-monitor', run: () => applyTheme('system') });
+  }
+  return commands;
+}
+
+function renderCommandList(query = '') {
+  const list = $('#command-list');
+  if (!list) return;
+  const needle = String(query || '').trim().toLowerCase();
+  const items = commandCatalog().filter((item) => {
+    if (!needle) return true;
+    return (
+      item.label.toLowerCase().includes(needle) ||
+      String(item.hint || '').toLowerCase().includes(needle)
+    );
+  });
+  state.commandItems = items;
+  if (state.commandIndex >= items.length) state.commandIndex = 0;
+  if (!items.length) {
+    list.innerHTML = '<div class="command-empty">Ничего не найдено</div>';
+    return;
+  }
+  list.innerHTML = items
+    .map((item, index) => {
+      return (
+        '<button type="button" class="command-item' + (index === state.commandIndex ? ' active' : '') +
+        '" data-command-index="' + index + '">' +
+        '<svg class="ic"><use href="#' + item.icon + '"></use></svg>' +
+        '<span>' + escapeHtml(item.label) + '</span>' +
+        (item.hint ? '<small>' + escapeHtml(item.hint) + '</small>' : '') +
+        '</button>'
+      );
+    })
+    .join('');
+}
+
+function runCommand(index) {
+  const item = (state.commandItems || [])[index];
+  if (!item) return;
+  closeCommandPalette();
+  item.run();
+}
+
+function openCommandPalette() {
+  const palette = $('#command-palette');
+  if (!palette) return;
+  palette.hidden = false;
+  state.commandIndex = 0;
+  const input = $('#command-input');
+  if (input) input.value = '';
+  renderCommandList('');
+  if (input) {
+    input.focus();
+    input.select();
+  }
+}
+
+function closeCommandPalette() {
+  const palette = $('#command-palette');
+  if (palette) palette.hidden = true;
+}
+
+function bindCommandPalette() {
+  const palette = $('#command-palette');
+  if (!palette) return;
+  const input = $('#command-input');
+  const list = $('#command-list');
+
+  if (input) {
+    input.addEventListener('input', () => {
+      state.commandIndex = 0;
+      renderCommandList(input.value);
+    });
+    input.addEventListener('keydown', (event) => {
+      const items = state.commandItems || [];
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        state.commandIndex = items.length ? (state.commandIndex + 1) % items.length : 0;
+        renderCommandList(input.value);
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        state.commandIndex = items.length
+          ? (state.commandIndex - 1 + items.length) % items.length
+          : 0;
+        renderCommandList(input.value);
+      } else if (event.key === 'Enter') {
+        event.preventDefault();
+        runCommand(state.commandIndex);
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        closeCommandPalette();
+      }
+    });
+  }
+
+  if (list) {
+    list.addEventListener('click', (event) => {
+      const item = event.target.closest('[data-command-index]');
+      if (item) runCommand(Number(item.dataset.commandIndex));
+    });
+  }
+
+  palette.addEventListener('click', (event) => {
+    if (event.target === palette) closeCommandPalette();
+  });
 }
 
 /* =========================================================================
@@ -7677,10 +8550,36 @@ function bindDialogClosers() {
 function bindGlobal() {
   document.addEventListener('click', (event) => {
     if (!event.target.closest('.context-menu')) closeContextMenu();
+    const projectMenu = $('#project-menu');
+    if (
+      projectMenu &&
+      !event.target.closest('#project-menu') &&
+      !event.target.closest('#project-switcher-btn') &&
+      !event.target.closest('#builder-more-btn')
+    ) {
+      projectMenu.hidden = true;
+    }
   });
 
   document.addEventListener('keydown', (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+      event.preventDefault();
+      openCommandPalette();
+      return;
+    }
+
     if (event.key === 'Escape') {
+      const palette = $('#command-palette');
+      if (palette && !palette.hidden) {
+        closeCommandPalette();
+        return;
+      }
+      const projectMenu = $('#project-menu');
+      if (projectMenu) projectMenu.hidden = true;
+      if (state.settingsOpen) {
+        closeSettingsScreen();
+        return;
+      }
       closeContextMenu();
       if (!isTypingTarget(event.target) && state.connected) {
         const form = currentForm();
@@ -7771,6 +8670,7 @@ function bindGlobal() {
 }
 
 function init() {
+  initTheme();
   bindConnectScreen();
   bindBuilderChrome();
   bindGlobal();

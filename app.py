@@ -22,6 +22,7 @@ import re
 import secrets
 import sys
 import threading
+import time as _time
 import uuid
 import webbrowser
 from datetime import date, datetime, time, timezone
@@ -361,13 +362,31 @@ def new_project(dbname: str) -> dict[str, Any]:
     return normalize_project({}, dbname)
 
 
+_PROJECT_WRITE_LOCK = threading.Lock()
+
+
 def save_project_file(path: Path, project: dict[str, Any]) -> None:
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(
-        json.dumps(project, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
-    os.replace(tmp, path)
+    payload = json.dumps(project, ensure_ascii=False, indent=2)
+    with _PROJECT_WRITE_LOCK:
+        tmp = path.with_name(
+            path.name + ".%s.%s.tmp" % (os.getpid(), threading.get_ident())
+        )
+        try:
+            tmp.write_text(payload, encoding="utf-8")
+            for attempt in range(6):
+                try:
+                    os.replace(tmp, path)
+                    return
+                except PermissionError:
+                    if attempt == 5:
+                        raise
+                    _time.sleep(0.04 * (attempt + 1))
+        finally:
+            try:
+                if tmp.exists():
+                    tmp.unlink()
+            except OSError:
+                pass
 
 
 def load_project_file(path: Path, dbname: str) -> dict[str, Any]:
@@ -1028,6 +1047,138 @@ def _establish_session(
     session["sid"] = sid
     remember_credential(params)
     return SESSIONS[sid]
+
+
+def _connection_params_from_request(
+    data: dict[str, Any],
+    state: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Собрать параметры подключения из запроса настроек."""
+    host = str(data.get("host", "")).strip()
+    dbname = str(data.get("dbname", "")).strip()
+    user = str(data.get("user", "")).strip()
+    password = str(data.get("password", ""))
+    try:
+        port = int(data.get("port", 5432))
+    except (TypeError, ValueError):
+        raise ApiError("Порт должен быть числом.")
+
+    if not host or not dbname or not user:
+        raise ApiError("Заполните сервер, базу данных и пользователя.")
+    if not 1 <= port <= 65535:
+        raise ApiError("Порт должен быть в диапазоне 1–65535.")
+
+    if not password and state is not None:
+        current = state.get("params") or {}
+        same = (
+            str(current.get("host") or "").lower() == host.lower()
+            and int(current.get("port") or 5432) == port
+            and str(current.get("dbname") or "") == dbname
+            and str(current.get("user") or "") == user
+        )
+        if same:
+            password = str(current.get("password") or "")
+
+    if not password:
+        saved = recall_credential(host, port, dbname, user)
+        if saved:
+            password = saved.get("password") or ""
+
+    return {
+        "host": host,
+        "port": port,
+        "dbname": dbname,
+        "user": user,
+        "password": password,
+    }
+
+
+@app.post("/api/connection/check")
+def api_connection_check():
+    """Проверить параметры подключения, не меняя текущую сессию."""
+    data = request.get_json(silent=True) or {}
+    state = SESSIONS.get(session.get("sid", ""))
+    params = _connection_params_from_request(data, state)
+    conn = None
+    try:
+        conn = open_connection(params)
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT current_database(),
+                       current_user,
+                       current_setting('server_version')
+                """
+            )
+            dbname_actual, user_actual, version = cur.fetchone()
+    except Exception as exc:  # noqa: BLE001
+        raise ApiError(f"Не удалось подключиться: {db_error_text(exc)}")
+    finally:
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+    return jsonify(
+        {
+            "ok": True,
+            "database": dbname_actual,
+            "user": user_actual,
+            "version": version,
+        }
+    )
+
+
+@app.post("/api/connection/update")
+def api_connection_update():
+    """Переподключиться с новыми параметрами, сохранив текущий проект."""
+    state = require_state()
+    data = request.get_json(silent=True) or {}
+    params = _connection_params_from_request(data, state)
+    conn = None
+    try:
+        conn = open_connection(params)
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT current_database(),
+                       current_user,
+                       current_setting('server_version')
+                """
+            )
+            dbname_actual, user_actual, version = cur.fetchone()
+        params["dbname"] = dbname_actual
+        params["user"] = user_actual
+        tables = introspect_tables(conn)
+    except Exception as exc:  # noqa: BLE001
+        if conn is not None:
+            try:
+                conn.close()
+            except Exception:
+                pass
+        raise ApiError(f"Не удалось подключиться: {db_error_text(exc)}")
+
+    with state["lock"]:
+        old_conn = state.get("conn")
+        state["conn"] = conn
+        state["params"] = params
+        state["tables"] = tables
+        state["dbname"] = dbname_actual
+        state["user"] = user_actual
+        state["version"] = version
+        state["project"]["meta"] = storage_meta(params)
+        try:
+            save_project_file(state["project_path"], state["project"])
+        except OSError:
+            pass
+        if old_conn is not None and old_conn is not conn:
+            try:
+                old_conn.close()
+            except Exception:
+                pass
+
+    remember_credential(params)
+    return jsonify(session_payload(state))
 
 
 @app.post("/api/connect")
